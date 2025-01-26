@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor
 class VGNStore: ObservableObject {
     @Published var vgn: VGN = VGN(stops: [])
+    @Published var departures: [VGN.Stop.Departure] = []
 
     private static func fileURL() throws -> URL {
         try FileManager.default.url(
@@ -11,14 +12,14 @@ class VGNStore: ObservableObject {
             appropriateFor: nil,
             create: false
         )
-        .appendingPathComponent("vgn.data")
+        .appendingPathComponent("vgn-v1.data")
     }
 
     func load() async throws {
         let task = Task<VGN, Error> {
             let fileURL = try Self.fileURL()
             guard let data = try? Data(contentsOf: fileURL) else {
-                let nextVgn = try await VGN.load()
+                let nextVgn = try await VGN.loadStations()
                 let data = try JSONEncoder().encode(nextVgn)
                 let outfile = try Self.fileURL()
                 try data.write(to: outfile)

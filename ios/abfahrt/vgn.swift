@@ -9,23 +9,128 @@ import CoreLocation
 import Foundation
 
 let urlSession: URLSession = .shared
+let dateFormatter = ISO8601DateFormatter()
 
-struct VGN: Codable {
+struct VGN: Hashable, Codable {
     let stops: [Stop]
 
-    struct Stop: Codable, Identifiable {
+    enum Product: String, Hashable, CaseIterable, Codable, Identifiable {
+        var id: String {
+            self.rawValue
+        }
+
+        case Bus, RBahn, Tram, Subway, SBahn
+
+        static func fromString(string: String) throws -> Self {
+            switch string {
+            case "Bus": return .Bus
+            case "SBahn": return .SBahn
+            case "Tram": return .Tram
+            case "UBahn": return .Subway
+            case "RBahn": return .RBahn
+            default: throw MyError.runtimeError("unknown product \(string)")
+            }
+        }
+    }
+
+    struct Stop: Hashable, Codable, Identifiable {
         let id: Int
         let name: String
-        let codableLocation: CodableLocation?
+        let codableLocation: Location?
         let products: [Product]
 
-        struct CodableLocation: Codable {
+        struct Location: Hashable, Codable {
             let longitude: Double
             let latitude: Double
         }
 
-        enum Product: Codable {
-            case Bus, Tram, Subway
+        struct DeparturesResponse: Decodable {
+            let Abfahrten: [Abfahrt]
+            struct Abfahrt: Decodable {
+                let Linienname: String
+                let Richtungstext: String
+                let AbfahrtszeitSoll: String
+                let AbfahrtszeitIst: String
+                let Produkt: String
+                let Besetzgrad: String
+                let HaltesteigText: String
+            }
+        }
+
+        struct DepartureTime: Decodable, Identifiable {
+            var id: String {
+                self.time.ISO8601Format()
+            }
+            let time: Date
+            let delayInMinutes: TimeInterval?
+        }
+
+        struct Departure: Decodable, Identifiable {
+            let id: String
+            let name: String
+            let direction: String
+            let times: [DepartureTime]
+            let product: Product
+        }
+
+        struct DepartureAtTime: Decodable {
+            let name: String
+            let direction: String
+            let time: DepartureTime
+            let product: Product
+        }
+
+        func loadDepartures() async throws -> [Departure] {
+            let departuresRequest = URLRequest(
+                url: URL(
+                    string:
+                        "https://start.vag.de/dm/api/v1/abfahrten/VGN/\(self.id)?timespan=60&limitcount=100"
+                )!
+            )
+            let (departuresResult, _) = try await urlSession.data(for: departuresRequest)
+
+            let departuresAtTime = try JSONDecoder().decode(
+                DeparturesResponse.self, from: departuresResult
+            ).Abfahrten.map { abfahrt in
+                let time = dateFormatter.date(from: abfahrt.AbfahrtszeitSoll)!
+                let timeWithDelay = dateFormatter.date(from: abfahrt.AbfahrtszeitIst)!
+
+                return DepartureAtTime(
+                    name: abfahrt.Linienname,
+                    direction: abfahrt.Richtungstext,
+                    time: DepartureTime(
+                        time: time,
+                        /// TODO should be null if times are same
+                        delayInMinutes: time.distance(
+                            to: timeWithDelay)
+                    ),
+                    product: try Product.fromString(string: abfahrt.Produkt)
+                )
+            }
+
+            let timesByDepartureId = Dictionary(
+                grouping: departuresAtTime,
+                by: {
+                    departure in
+                    return "\(departure.name)-\(departure.direction)"
+                }
+            )
+
+            return timesByDepartureId.map {
+                (id, deps) in
+
+                return Departure(
+                    id: id,
+                    name: deps[0].name,
+                    direction: deps[0].direction,
+                    times: deps.map { departure in
+                        departure.time
+                    },
+                    product: deps[0].product
+                )
+
+            }
+
         }
 
         func getPosition() -> CLLocation? {
@@ -54,7 +159,7 @@ struct VGN: Codable {
         }
     }
 
-    static func load() async throws -> VGN {
+    static func loadStations() async throws -> VGN {
         let stopsRequest = URLRequest(
             url: URL(string: "https://start.vag.de/dm/api/haltestellen.json/vgn")!
         )
@@ -64,11 +169,11 @@ struct VGN: Codable {
             HaltestellenResponse.self, from: stopsResult
         ).Haltestellen.map { haltestelle in
 
-            var codableLocation: Stop.CodableLocation? = nil
+            var codableLocation: Stop.Location? = nil
             if let latitude = haltestelle.Latitude,
                 let longitude = haltestelle.Longitude
             {
-                codableLocation = Stop.CodableLocation(longitude: longitude, latitude: latitude)
+                codableLocation = Stop.Location(longitude: longitude, latitude: latitude)
             }
 
             return Stop(
@@ -76,16 +181,12 @@ struct VGN: Codable {
                 name: haltestelle.Haltestellenname,
                 codableLocation: codableLocation,
                 products: haltestelle.Produkte?.split(separator: ",").map { haltestelleProdukt in
-                    switch String(haltestelleProdukt) {
-                    case "Bus": return .Bus
-                    case "Tram": return .Tram
-                    case "UBahn": return .Subway
-                    default: return nil
-                    }
+                    return try! Product.fromString(string: String(haltestelleProdukt))
                 }.compactMap { $0 } ?? []
             )
         }
 
         return VGN(stops: stops)
     }
+
 }

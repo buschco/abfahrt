@@ -13,17 +13,14 @@ struct ContentView: View {
     @EnvironmentObject private var vgnStore: VGNStore
 
     var body: some View {
-        NavigationStack {
-            HStack {
-                Text("\(vgnStore.vgn.stops.count) Stations available")
-                Button(action: {
-                    visibleStopsSelector.toggle()
-                }) {
-                    Label("Select Stop", systemImage: "plus")
-                }.sheet(isPresented: $visibleStopsSelector) {
-                    StopSelector()
-                }
-                Text("Hello")
+        HStack {
+            Text("\(vgnStore.vgn.stops.count) Stations available")
+            Button(action: {
+                visibleStopsSelector.toggle()
+            }) {
+                Label("Add a Departure", systemImage: "plus")
+            }.sheet(isPresented: $visibleStopsSelector) {
+                DepartureSelector()
             }
         }
     }
