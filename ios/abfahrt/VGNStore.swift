@@ -2,33 +2,50 @@ import SwiftUI
 
 @MainActor
 class VGNStore: ObservableObject {
-    @Published var vgn: VGN = VGN(stops: [])
-    @Published var departures: [VGN.Stop.Departure] = []
+  @Published var vgn: Loadable<VGN> = .loading
+  @Published var departures: [VGN.Stop.Departure] = []
 
-    private static func fileURL() throws -> URL {
-        try FileManager.default.url(
-            for: .documentDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: false
-        )
-        .appendingPathComponent("vgn-v1.data")
+  func loadUncached() async {
+    do {
+      self.vgn = .loading
+      let nextVgn = try await VGN.loadStations()
+      self.vgn = .loaded(nextVgn)
+    } catch {
+      self.vgn = .failed(MyError.unknown(error))
     }
+  }
 
-    func load() async throws {
-        let task = Task<VGN, Error> {
-            let fileURL = try Self.fileURL()
-            guard let data = try? Data(contentsOf: fileURL) else {
-                let nextVgn = try await VGN.loadStations()
-                let data = try JSONEncoder().encode(nextVgn)
-                let outfile = try Self.fileURL()
-                try data.write(to: outfile)
-                return nextVgn
-            }
+  private static func fileURL() throws -> URL {
+    try FileManager.default.url(
+      for: .documentDirectory,
+      in: .userDomainMask,
+      appropriateFor: nil,
+      create: false
+    )
+    .appendingPathComponent("vgn-v1.data")
+  }
 
-            return try JSONDecoder().decode(VGN.self, from: data)
+  func load() async {
+    do {
+      self.vgn = .loading
+
+      let task = Task<VGN, Error> {
+        let fileURL = try Self.fileURL()
+        guard let data = try? Data(contentsOf: fileURL) else {
+          let nextVgn = try await VGN.loadStations()
+          let data = try JSONEncoder().encode(nextVgn)
+          let outfile = try Self.fileURL()
+          try data.write(to: outfile)
+          return nextVgn
         }
 
-        self.vgn = try await task.value
+        return try JSONDecoder().decode(VGN.self, from: data)
+      }
+
+      let nextVgn = try await task.value
+      self.vgn = .loaded(nextVgn)
+    } catch {
+      self.vgn = .failed(MyError.unknown(error))
     }
+  }
 }
