@@ -18,11 +18,7 @@ struct abfahrtApp: App {
     WindowGroup {
       ContentView()
         .task {
-          do {
-            try await vgnStore.loadAllStops()
-          } catch {
-            fatalError(error.localizedDescription)
-          }
+          await vgnStore.loadAllStops()
         }.environmentObject(vgnStore)
     }
     .modelContainer(sharedModelContainer)

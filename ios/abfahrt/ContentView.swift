@@ -12,51 +12,118 @@ struct ContentView: View {
   @State private var visibleStationSelector = false
   @EnvironmentObject private var vgnStore: VGNStore
   @Query private var favorites: [FavoriteV1]
+  @Environment(\.modelContext) private var context
+
+  private func deleteItems(offsets: IndexSet) {
+    withAnimation {
+      for index in offsets {
+        context.delete(favorites[index])
+      }
+    }
+  }
 
   var body: some View {
-    switch vgnStore.vgn {
-    case .loading:
-      ProgressView("Loading vgn data…")
-        .task {
-          await vgnStore.loadAllStops()
+    NavigationStack {
+      switch vgnStore.vgn {
+      case .loading:
+        ProgressView("Loading VGN data…")
+          .task {
+            await vgnStore.loadAllStops()
+          }
+      case .failed(let error):
+        VStack {
+          Text(error.localizedDescription)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+          Button("Retry") {
+            vgnStore.vgn = .loading
+          }
+          .buttonStyle(.borderedProminent)
         }
-    case .failed(let error):
-      VStack {
-        Text(error.localizedDescription)
-          .font(.caption)
-          .foregroundStyle(.secondary)
-        Button("Retry") {
-          vgnStore.vgn = .loading
+      case .loaded(let vgn):
+        let favoriteStops = favorites.compactMap { favorite in
+          let stop = vgn.getStop(id: favorite.stopId)
+          if let stop = stop {
+            return (favorite, stop)
+          } else {
+            return nil
+          }
         }
-        .buttonStyle(.borderedProminent)
-      }
-    case .loaded(let vgn):
-      let favoriteStops = favorites.compactMap { favorite in
-        let stop = vgn.getStop(id: favorite.stopId)
-        if let stop = stop {
-          return (favorite, stop)
-        } else {
-          return nil
-        }
-      }
-      List(favoriteStops, id: \.1.id) { (favorite, stop) in
+        HStack {
+          if favoriteStops.isEmpty {
+            VStack {
+              Text("No Favorites")
+                .font(.title3)
 
-        let stop = vgn.getStop(id: favorite.stopId)
-        if let stop = stop {
-          StopListItem(stop: stop, favorite: favorite)
+              Button(action: {
+                visibleStationSelector.toggle()
+              }) {
+                Label("Add a Departure", systemImage: "plus")
+              }
+              .buttonStyle(.borderedProminent)
+            }
+
+          } else {
+            switch vgnStore.departures {
+            case .loading:
+              ProgressView()
+                .task {
+                  await vgnStore.loadDeparturesForStops(
+                    stops: favoriteStops.map { (favorite, stop) in stop }
+                  )
+                }
+            case .failed(let error):
+              VStack {
+                Text(error.localizedDescription)
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
+
+                Button("Retry") {
+                  vgnStore.departures = .loading
+                }
+                .buttonStyle(.borderedProminent)
+              }
+            case .loaded(let departures):
+              List {
+                ForEach(favoriteStops, id: \.1.id) { (favorite, stop) in
+                  let stop = vgn.getStop(id: favorite.stopId)
+                  let departures = departures[favorite.stopId]
+                  if let stop = stop {
+                    StopListItem(
+                      stop: stop,
+                      favorite: favorite,
+                      departures: departures
+                    )
+                  }
+                }.onDelete(perform: deleteItems)
+              }.refreshable {
+                let favorites = try? context.fetch(FetchDescriptor<FavoriteV1>())
+                if let favorites = favorites {
+                  await vgnStore.loadDeparturesForStops(
+                    stops: favorites.compactMap { favorite in vgn.getStop(id: favorite.stopId) }
+                  )
+                }
+              }
+            }
+          }
         }
-      }.task {
-        await vgnStore.loadDeparturesForStops(
-          stops: favoriteStops.map { (_, stop) in stop }
-        )
+        .toolbar {
+          ToolbarItemGroup(placement: .navigationBarTrailing) {
+            if !favoriteStops.isEmpty {
+              EditButton()
+            }
+            Button(action: {
+              visibleStationSelector.toggle()
+            }) {
+              Label("Add a Departure", systemImage: "plus")
+            }.sheet(isPresented: $visibleStationSelector) {
+              StationSelector()
+                .environment(\.showingSheet, self.$visibleStationSelector)
+            }
+          }
+        }
       }
-      Button(action: {
-        visibleStationSelector.toggle()
-      }) {
-        Label("Add a Departure", systemImage: "plus")
-      }.sheet(isPresented: $visibleStationSelector) {
-        StationSelector()
-      }
+
     }
 
   }
@@ -65,18 +132,20 @@ struct ContentView: View {
 struct StopListItem: View {
   let stop: VGN.Stop
   let favorite: FavoriteV1
+  let departures: Loadable<[VGN.Stop.Departure]>?
   @EnvironmentObject private var vgnStore: VGNStore
 
   var body: some View {
     Section(stop.name) {
-      let departures = vgnStore.departures[stop.id]
-
       if let departures = departures {
         switch departures {
         case .loading:
-          ProgressView("Loading VGN data…")
+          ProgressView("Loading VGN data…").task {
+            await vgnStore.loadDeparturesForStops(
+              stops: [stop]
+            )
+          }
         case .loaded(let departures):
-
           ForEach(departures) { departure in
             if favorite.departureIds.contains(departure.id) {
               VStack(alignment: .leading, spacing: 6) {
@@ -105,15 +174,17 @@ struct StopListItem: View {
               .font(.caption)
               .foregroundStyle(.secondary)
             Button("Retry") {
-              //           vgnStore.vgn = .loading
+              //vgnStore.loadDeparturesForStops(stops: [stop])
             }
             .buttonStyle(.borderedProminent)
           }
         }
-
       } else {
-
-        Text("Loading never started")
+        ProgressView().task {
+          await vgnStore.loadDeparturesForStops(
+            stops: [stop]
+          )
+        }
       }
     }
   }
@@ -138,6 +209,13 @@ struct ContentViewPreview: View {
   container.mainContext.insert(
     hauptbahnhof
   )
+
+  return ContentViewPreview()
+    .modelContainer(container)
+}
+
+#Preview {
+  let container = createSharedModelContainer()
 
   return ContentViewPreview()
     .modelContainer(container)

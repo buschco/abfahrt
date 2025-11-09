@@ -200,6 +200,8 @@ struct VGN: Hashable, Codable {
       )
     }
 
+    print("loaded \(stops.count) stations")
+
     return VGN(stops: stops)
   }
 }

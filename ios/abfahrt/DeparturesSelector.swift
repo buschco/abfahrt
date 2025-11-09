@@ -3,12 +3,12 @@ import SwiftUI
 
 struct DepartureSelectorList: View {
   let stop: VGN.Stop
-  @Environment(\.dismiss) var dismiss
-
   @Environment(\.modelContext) private var context
   @State private var searchText = ""
   @State private var departures: [VGN.Stop.Departure] = []
   @State private var selectedDepartures = Set<String>()
+  @Environment(\.showingSheet) var showingSheet
+  @Query private var favorites: [FavoriteV1]
 
   var body: some View {
     VStack(alignment: .center, spacing: 6) {
@@ -46,13 +46,31 @@ struct DepartureSelectorList: View {
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       Button("Add to your Favorites") {
-        context.insert(
-          FavoriteV1(
-            stopId: stop.id,
-            departureIds: selectedDepartures
+        let existingFavoriteStop = favorites.first(where: { favorite in
+          favorite.stopId == stop.id
+        })
+        if let existingFavoriteStop = existingFavoriteStop {
+          try! context.transaction {
+            context.delete(existingFavoriteStop)
+            context.insert(
+              FavoriteV1(
+                stopId: stop.id,
+                departureIds: selectedDepartures.union(existingFavoriteStop.departureIds)
+              )
+            )
+          }
+        } else {
+          context.insert(
+            FavoriteV1(
+              stopId: stop.id,
+              departureIds: selectedDepartures
+            )
           )
-        )
-        dismiss()
+        }
+        try! context.save()
+        if let showingSheet = showingSheet {
+          showingSheet.wrappedValue = false
+        }
       }
       .controlSize(.large)
       .buttonStyle(.borderedProminent)

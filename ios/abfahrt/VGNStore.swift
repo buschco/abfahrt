@@ -3,7 +3,7 @@ import SwiftUI
 @MainActor
 class VGNStore: ObservableObject {
   @Published var vgn: Loadable<VGN> = .loading
-  @Published var departures: [Int: Loadable<[VGN.Stop.Departure]>] = [:]
+  @Published var departures: Loadable<[Int: Loadable<[VGN.Stop.Departure]>]> = .loading
 
   func loadUncached() async {
     do {
@@ -50,6 +50,9 @@ class VGNStore: ObservableObject {
   }
 
   func loadDeparturesForStops(stops: [VGN.Stop]) async {
+    print(
+      "load for \(stops.count): \(stops.map{stop in stop.id.formatted()}.joined(separator: ", "))"
+    )
     await withTaskGroup(
       of: (
         stopId: Int,
@@ -68,9 +71,19 @@ class VGNStore: ObservableObject {
         }
       }
 
-      for await (stopId, departures) in group {
-        self.departures[stopId] = departures
+      var departuresByStopId = [Int: Loadable<[VGN.Stop.Departure]>]()
+
+      if case .loaded(let departures) = self.departures {
+        departures.forEach { (stopId, departures) in
+          departuresByStopId[stopId] = departures
+        }
       }
+
+      for await (stopId, departures) in group {
+        departuresByStopId[stopId] = departures
+      }
+
+      self.departures = .loaded(departuresByStopId)
     }
   }
 }
