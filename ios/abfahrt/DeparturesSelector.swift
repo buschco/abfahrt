@@ -3,15 +3,27 @@ import SwiftUI
 
 struct DepartureSelectorList: View {
   let stop: VGN.Stop
+  @Environment(\.dismiss) var dismiss
+
+  @Environment(\.modelContext) private var context
+  @State private var searchText = ""
   @State private var departures: [VGN.Stop.Departure] = []
-  @State private var selectedDepartues = Set<String>()
+  @State private var selectedDepartures = Set<String>()
 
   var body: some View {
     VStack(alignment: .center, spacing: 6) {
       List(
-        departures,
+        departures.filter { departure in
+          if searchText.isEmpty { return true }
+          return departure.name.lowercased()
+            .contains(searchText.lowercased())
+            || departure.direction.lowercased()
+              .contains(searchText.lowercased())
+            || departure.product.rawValue.lowercased()
+              .contains(searchText.lowercased())
+        },
         id: \.id,
-        selection: $selectedDepartues
+        selection: $selectedDepartures
       ) { departure in
         VStack(alignment: .leading) {
           HStack {
@@ -20,7 +32,7 @@ struct DepartureSelectorList: View {
             Text("to \(departure.direction)")
           }
           .font(.headline)
-          ForEach(departure.times) { time in
+          ForEach(departure.times.prefix(3)) { time in
             VStack(alignment: .leading) {
               Text(
                 formatter.localizedString(
@@ -34,13 +46,22 @@ struct DepartureSelectorList: View {
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       Button("Add to your Favorites") {
-
+        context.insert(
+          FavoriteV1(
+            stopId: stop.id,
+            departureIds: selectedDepartures
+          )
+        )
+        dismiss()
       }
       .controlSize(.large)
       .buttonStyle(.borderedProminent)
     }
+    .searchable(text: $searchText)
     .navigationTitle("Select Trips")
-    .environment(\.editMode, .constant(.active))
+    #if os(iOS)
+      .environment(\.editMode, .constant(.active))
+    #endif
     .onAppear {
       Task {
         do {
@@ -62,7 +83,7 @@ struct DepartureSelectorPreview: View {
 
     }
     .task {
-      await vgnStore.load()
+      await vgnStore.loadAllStops()
     }
   }
 }

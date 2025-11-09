@@ -14,7 +14,10 @@ struct StationSelector: View {
 
   var body: some View {
     NavigationStack {
-      List(searchResults, id: \.id) { stop in
+      List(
+        searchResults,
+        id: \.id
+      ) { stop in
         NavigationLink(stop.name, value: stop)
       }
       .navigationDestination(for: VGN.Stop.self) { stop in
@@ -26,14 +29,14 @@ struct StationSelector: View {
       .navigationTitle("Select a Station")
       .searchable(text: $searchText)
       .refreshable {
-        await vgnStore.load()
+        await vgnStore.loadAllStops()
       }
     }
   }
 
   var searchResults: [VGN.Stop] {
     switch vgnStore.vgn {
-    case .failed(let error):
+    case .failed(_):
       return []
     case .loading:
       return []
@@ -41,7 +44,9 @@ struct StationSelector: View {
       if searchText.isEmpty {
         return vgn.stops
       }
-      return vgn.stops.filter { stop in stop.name.contains(searchText) }
+      return vgn.stops.filter { stop in
+        stop.name.lowercased().contains(searchText.lowercased())
+      }
     }
   }
 }
@@ -54,7 +59,7 @@ struct StationSelectorPreview: View {
       StationSelector().environmentObject(vgnStore)
     }
     .task {
-      await vgnStore.load()
+      await vgnStore.loadAllStops()
     }
   }
 }

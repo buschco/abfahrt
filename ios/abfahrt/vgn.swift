@@ -141,7 +141,6 @@ struct VGN: Hashable, Codable {
         )
 
       }
-
     }
 
     func getPosition() -> CLLocation? {
@@ -170,6 +169,10 @@ struct VGN: Hashable, Codable {
     }
   }
 
+  func getStop(id: Int) -> Stop? {
+    return stops.first(where: { stop in stop.id == id })
+  }
+
   static func loadStations() async throws -> VGN {
     let stopsRequest = URLRequest(
       url: URL(string: "https://start.vag.de/dm/api/haltestellen.json/vgn")!
@@ -189,7 +192,7 @@ struct VGN: Hashable, Codable {
 
       return Stop(
         id: haltestelle.VGNKennung,
-        name: haltestelle.Haltestellenname,
+        name: haltestelle.Haltestellenname.replacingOccurrences(of: "(Nürnberg)", with: ""),
         codableLocation: codableLocation,
         products: haltestelle.Produkte?.split(separator: ",").map { haltestelleProdukt in
           return try! Product.fromString(string: String(haltestelleProdukt))

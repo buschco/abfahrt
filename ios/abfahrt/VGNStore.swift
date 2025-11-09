@@ -3,7 +3,7 @@ import SwiftUI
 @MainActor
 class VGNStore: ObservableObject {
   @Published var vgn: Loadable<VGN> = .loading
-  @Published var departures: [VGN.Stop.Departure] = []
+  @Published var departures: [Int: Loadable<[VGN.Stop.Departure]>] = [:]
 
   func loadUncached() async {
     do {
@@ -25,7 +25,7 @@ class VGNStore: ObservableObject {
     .appendingPathComponent("vgn-v1.data")
   }
 
-  func load() async {
+  func loadAllStops() async {
     do {
       self.vgn = .loading
 
@@ -46,6 +46,31 @@ class VGNStore: ObservableObject {
       self.vgn = .loaded(nextVgn)
     } catch {
       self.vgn = .failed(MyError.unknown(error))
+    }
+  }
+
+  func loadDeparturesForStops(stops: [VGN.Stop]) async {
+    await withTaskGroup(
+      of: (
+        stopId: Int,
+        departures: Loadable<[VGN.Stop.Departure]>
+      ).self
+    ) {
+      group in
+      for stop in stops {
+        group.addTask {
+          do {
+            let departures = try await stop.loadDepartures()
+            return (stopId: stop.id, departures: Loadable.loaded(departures))
+          } catch {
+            return (stopId: stop.id, departures: Loadable.failed(.unknown(error)))
+          }
+        }
+      }
+
+      for await (stopId, departures) in group {
+        self.departures[stopId] = departures
+      }
     }
   }
 }

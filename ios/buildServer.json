@@ -12,8 +12,8 @@
 	"argv": [
 		"/opt/homebrew/bin/xcode-build-server"
 	],
-	"workspace": "/Users/colin/github.com.nosync/abfahrt2/ios/abfahrt.xcodeproj/project.xcworkspace",
-	"build_root": "/Users/colin/Library/Developer/Xcode/DerivedData/abfahrt-ehrrzmrtgkepqgakbqrzglsizveo",
+	"workspace": "/Users/colin/github.com.nosync/abfahrt/ios/abfahrt.xcodeproj/project.xcworkspace",
+	"build_root": "/Users/colin/Library/Developer/Xcode/DerivedData/abfahrt-ccwlcllynklretbdjhpnhdnsokxs",
 	"scheme": "abfahrt",
 	"kind": "xcode"
 }
