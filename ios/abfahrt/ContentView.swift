@@ -123,9 +123,7 @@ struct ContentView: View {
           }
         }
       }
-
     }
-
   }
 }
 
@@ -134,6 +132,7 @@ struct StopListItem: View {
   let favorite: FavoriteV1
   let departures: Loadable<[VGN.Stop.Departure]>?
   @EnvironmentObject private var vgnStore: VGNStore
+  @Environment(\.modelContext) private var context
 
   var body: some View {
     Section(stop.name) {
@@ -146,23 +145,36 @@ struct StopListItem: View {
             )
           }
         case .loaded(let departures):
-          ForEach(departures) { departure in
-            if favorite.departureIds.contains(departure.id) {
-              VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                  Image(systemName: departure.product.toSFSymbol())
-                  Text(departure.name)
-                  Text("to \(departure.direction)")
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                  ForEach(departure.times.prefix(3)) { time in
-                    VStack(alignment: .leading, spacing: 2) {
-                      Text(
-                        formatter.localizedString(
-                          for: time.time, relativeTo: Date()
-                        )
+
+          let favoriteDepartures = departures.filter { departure in
+            return favorite.departureIds.contains(departure.id)
+          }
+          if favoriteDepartures.isEmpty {
+            VStack {
+              Text("No Departures to display")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+              Button("Delete") {
+                context.delete(favorite)
+              }
+              .buttonStyle(.borderedProminent)
+            }
+          }
+          ForEach(favoriteDepartures) { departure in
+            VStack(alignment: .leading, spacing: 6) {
+              HStack {
+                Image(systemName: departure.product.toSFSymbol())
+                Text(departure.name)
+                Text("to \(departure.direction)")
+              }
+              VStack(alignment: .leading, spacing: 2) {
+                ForEach(departure.times.prefix(3)) { time in
+                  VStack(alignment: .leading, spacing: 2) {
+                    Text(
+                      formatter.localizedString(
+                        for: time.time, relativeTo: Date()
                       )
-                    }
+                    )
                   }
                 }
               }
