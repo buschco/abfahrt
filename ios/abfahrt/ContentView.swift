@@ -151,13 +151,9 @@ struct StopListItem: View {
           }
           if favoriteDepartures.isEmpty {
             VStack {
-              Text("No Departures to display")
+              Text("No Departures in the next hour")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-              Button("Delete") {
-                context.delete(favorite)
-              }
-              .buttonStyle(.borderedProminent)
             }
           }
           ForEach(favoriteDepartures) { departure in

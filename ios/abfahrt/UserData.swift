@@ -32,13 +32,13 @@ var createSharedModelContainer = {
   #else
     let modelConfiguration = ModelConfiguration(
       schema: schema,
-      isStoredInMemoryOnly: true,
+      isStoredInMemoryOnly: false,
       cloudKitDatabase: .automatic
     )
   #endif
 
   do {
-    #if DEBUG && !targetEnvironment(simulator)
+    #if DEBUG
       // Use an autorelease pool to make sure Swift deallocates the persistent
       // container before setting up the SwiftData stack.
       try autoreleasepool {

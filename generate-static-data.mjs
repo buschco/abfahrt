@@ -2,6 +2,22 @@ import fs from "node:fs";
 import csv from "csv-parser";
 import { performance } from "node:perf_hooks";
 
+function keyBy(items, getKey) {
+  const result = {};
+
+  items.forEach((item) => {
+    const key = getKey(item);
+    result[key] = item;
+  });
+
+  return result;
+}
+
+const vagStops = keyBy(
+  JSON.parse(fs.readFileSync("./vgn/vag-stops.json").toString()).Haltestellen,
+  (stop) => stop.VGNKennung.toString(),
+);
+
 const stops = await loadCSV("./vgn/stops.txt");
 const stopTimes = await loadCSV("./vgn/stop_times.txt");
 const trips = await loadCSV("./vgn/trips.txt");
@@ -91,56 +107,98 @@ trips.forEach((trip) => {
 
 console.log(`grouped trips in ${Math.round(performance.now() - start)}ms`);
 
-validStops = Object.values(validStops).map((stop) => {
-  //stop times
-  // trip_id: '1.T0.1-1-j25-1.128.H',
-  // arrival_time: '05:46:00',
-  // departure_time: '05:46:00',
-  // stop_id: 'de:09574:7870:1:1',
-  // stop_sequence: '4',
-  // stop_headsign: '',
-  // pickup_type: '0',
-  // drop_off_type: '0'
+let missing = [];
+let found = [];
+let foundMultipleTimes = [];
 
-  // stop -> stoptime -> trip -> route ->
+validStops = Object.values(validStops)
+  .map((stop) => {
+    //stop times
+    // trip_id: '1.T0.1-1-j25-1.128.H',
+    // arrival_time: '05:46:00',
+    // departure_time: '05:46:00',
+    // stop_id: 'de:09574:7870:1:1',
+    // stop_sequence: '4',
+    // stop_headsign: '',
+    // pickup_type: '0',
+    // drop_off_type: '0'
 
-  const tripsForThisStation = tripsByStopId[stop.id] ?? [];
+    // stop -> stoptime -> trip -> route ->
 
-  const routesForThisStation = [];
+    const [, , vagId] = stop.stop_id.split(":");
 
-  tripsForThisStation.forEach((tripId) => {
-    // trips
-    // 'route_id': '11-1-j25-1',
-    // service_id: 'T3#3',
-    // trip_id: '10.T3.11-1-j25-1.1.H',
-    // trip_headsign: 'Nürnberg Langwasser Süd',
-    // direction_id: '0',
-    // block_id: ''
-    const trips = tripsById[tripId] ?? [];
+    if (vagStops[vagId] == null) {
+      missing.push(stop.stop_id);
+      return;
+    } else {
+      if (found.includes(stop.stop_id)) {
+        foundMultipleTimes.push(stop.stop_id);
+      } else {
+        found.push(stop.stop_id);
+      }
+    }
 
-    // routes
-    // 'route_id': '11-2-j25-10',
-    // agency_id: '',
-    // route_short_name: 'U2',
-    // route_long_name: 'Röthenbach - Rothenburger Str. - Plärrer - Hauptbahnhof - Flughafen',
-    // route_desc: 'U-Bahn',
-    // route_type: '1'
+    const tripsForThisStation = [
+      ...(tripsByStopId[stop.id] ?? []),
+      ...(stop.childStops?.flatMap((stopId) => tripsByStopId[stopId] ?? []) ??
+        []),
+    ];
 
-    trips.forEach((trip) => {
-      const routeId = trip.route_id;
-      if (routesForThisStation.includes(routeId)) return;
-      routesForThisStation.push(routeId);
+    const routesForThisStation = [];
+
+    tripsForThisStation.forEach((tripId) => {
+      // trips
+      // 'route_id': '11-1-j25-1',
+      // service_id: 'T3#3',
+      // trip_id: '10.T3.11-1-j25-1.1.H',
+      // trip_headsign: 'Nürnberg Langwasser Süd',
+      // direction_id: '0',
+      // block_id: ''
+      const trips = tripsById[tripId] ?? [];
+
+      // routes
+      // 'route_id': '11-2-j25-10',
+      // agency_id: '',
+      // route_short_name: 'U2',
+      // route_long_name: 'Röthenbach - Rothenburger Str. - Plärrer - Hauptbahnhof - Flughafen',
+      // route_desc: 'U-Bahn',
+      // route_type: '1'
+
+      trips.forEach((trip) => {
+        const routeId = trip.route_id;
+        if (routesForThisStation.includes(routeId)) return;
+        routesForThisStation.push(routeId);
+      });
     });
-  });
 
-  return {
-    ...stop,
-    routes: routesForThisStation
-      .map((routeId) => routes.find((r) => routeId === r["route_id"]))
-      .filter(Boolean),
-  };
-});
+    return {
+      ...stop,
+      vagId,
+      routes: routesForThisStation
+        .map((routeId) => routes.find((r) => routeId === r["route_id"]))
+        .filter(Boolean),
+    };
+  })
+  .filter(Boolean);
 
-fs.writeFileSync("vgn-static.json", JSON.stringify(validStops, undefined, 2));
+console.log(
+  `got ${validStops.reduce(
+    (sum, stop) => (stop.routes?.length ?? 0) + sum,
+    0,
+  )} routes on ${validStops.length} stops`,
+);
+
+console.log(`${missing.length}/${validStops.length} VAG/VGN`);
+console.log(`VGN -> VAG ${found.length}`);
+console.log(`${foundMultipleTimes.length} might be duplicates in VGN`);
+
+fs.writeFileSync(
+  "vgn-static.json",
+  JSON.stringify(
+    validStops.sort((a, b) => a.stop_name.localeCompare(b.stop_name)),
+    undefined,
+    2,
+  ),
+);
 
 process.exit(0);
