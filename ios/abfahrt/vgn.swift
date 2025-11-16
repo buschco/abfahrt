@@ -28,7 +28,6 @@ struct VGN: Hashable, Codable {
       case .SBahn: return "tram.fill"
       case .Tram: return "cablecar.fill"
       case .Subway: return "tram.fill.tunnel"
-
       }
     }
 
@@ -60,6 +59,7 @@ struct VGN: Hashable, Codable {
       struct Abfahrt: Decodable {
         let Linienname: String
         let Richtungstext: String
+        let Richtung: String
         let AbfahrtszeitSoll: String
         let AbfahrtszeitIst: String
         let Produkt: String
@@ -79,14 +79,33 @@ struct VGN: Hashable, Codable {
     struct Departure: Decodable, Identifiable {
       let id: String
       let name: String
+      let directionType: DirectionType
       let direction: String
       let times: [DepartureTime]
       let product: Product
     }
 
+    enum DirectionType: Decodable {
+      case Inbound, Outbound, Unknown
+      static func fromString(str: String) -> Self {
+
+        if str == "Richtung1" {
+          return .Inbound
+        }
+
+        if str == "Richtung2" {
+          return .Outbound
+        }
+
+        print("\(str) is a unknown direction type")
+        return .Unknown
+      }
+    }
+
     struct DepartureAtTime: Decodable {
       let name: String
       let direction: String
+      let directionType: String
       let time: DepartureTime
       let product: Product
     }
@@ -109,11 +128,11 @@ struct VGN: Hashable, Codable {
         return DepartureAtTime(
           name: abfahrt.Linienname,
           direction: abfahrt.Richtungstext,
+          directionType: abfahrt.Richtung,
           time: DepartureTime(
             time: time,
             /// TODO should be null if times are same
-            delayInMinutes: time.distance(
-              to: timeWithDelay)
+            delayInMinutes: time.distance(to: timeWithDelay)
           ),
           product: try Product.fromString(string: abfahrt.Produkt)
         )
@@ -133,6 +152,7 @@ struct VGN: Hashable, Codable {
         return Departure(
           id: id,
           name: deps[0].name,
+          directionType: DirectionType.fromString(str: deps[0].directionType),
           direction: deps[0].direction,
           times: deps.map { departure in
             departure.time

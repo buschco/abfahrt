@@ -38,7 +38,7 @@ var createSharedModelContainer = {
   #endif
 
   do {
-    #if DEBUG
+    #if DEBUG && !targetEnvironment(simulator)
       // Use an autorelease pool to make sure Swift deallocates the persistent
       // container before setting up the SwiftData stack.
       try autoreleasepool {
