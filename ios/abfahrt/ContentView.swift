@@ -28,7 +28,7 @@ struct ContentView: View {
       case .loading:
         ProgressView("Loading VGN data…")
           .task {
-            await vgnStore.loadAllStops()
+            await vgnStore.loadAllStops(noCache: false)
           }
       case .failed(let error):
         VStack {

@@ -153,7 +153,7 @@ struct DepartureSelectorPreview: View {
 
     }
     .task {
-      await vgnStore.loadAllStops()
+      await vgnStore.loadAllStops(noCache: false)
     }
   }
 }

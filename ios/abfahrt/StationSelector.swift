@@ -29,7 +29,7 @@ struct StationSelector: View {
       .navigationTitle("Select a Station")
       .searchable(text: $searchText)
       .refreshable {
-        await vgnStore.loadAllStops()
+        await vgnStore.loadAllStops(noCache: true)
       }
     }
   }
@@ -59,7 +59,7 @@ struct StationSelectorPreview: View {
       StationSelector().environmentObject(vgnStore)
     }
     .task {
-      await vgnStore.loadAllStops()
+      await vgnStore.loadAllStops(noCache: false)
     }
   }
 }

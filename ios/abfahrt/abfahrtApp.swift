@@ -18,7 +18,7 @@ struct abfahrtApp: App {
     WindowGroup {
       ContentView()
         .task {
-          await vgnStore.loadAllStops()
+          await vgnStore.loadAllStops(noCache: false)
         }.environmentObject(vgnStore)
     }
     .modelContainer(sharedModelContainer)
