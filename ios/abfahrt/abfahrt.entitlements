@@ -14,5 +14,9 @@
 	<array>
 		<string>CloudKit</string>
 	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.F7A9P9B45M.buschco.abfahrt</string>
+	</array>
 </dict>
 </plist>

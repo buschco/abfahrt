@@ -49,6 +49,17 @@ struct VGN: Hashable, Codable {
     let codableLocation: Location?
     let products: [Product]
 
+    static func sampleStop() -> Stop {
+      return .init(
+        id: 510,
+        name: "Hauptbahnhof",
+        codableLocation: nil,
+        products: [
+          .Bus, .RBahn, .Subway, .Tram, .SBahn,
+        ]
+      )
+    }
+
     struct Location: Hashable, Codable {
       let longitude: Double
       let latitude: Double
@@ -83,6 +94,23 @@ struct VGN: Hashable, Codable {
       let direction: String
       let times: [DepartureTime]
       let product: Product
+
+      static func sampleDeparture() -> Departure {
+        return .init(
+          id: "sample",
+          name: "Flughafen",
+          directionType: .Outbound,
+          direction: "Flughafen",
+          times: [
+            .init(time: Date.now, delayInMinutes: nil),
+            .init(time: Date.now + 5, delayInMinutes: nil),
+            .init(time: Date.now + 10, delayInMinutes: nil),
+          ],
+          product: .Subway
+
+        )
+      }
+
     }
 
     enum DirectionType: Decodable {

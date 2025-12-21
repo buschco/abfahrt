@@ -9,6 +9,9 @@ import SwiftData
 import SwiftUI
 
 struct ContentView: View {
+
+  @State private var searchText = ""
+  @State private var visibleSettings = false
   @State private var visibleStationSelector = false
   @EnvironmentObject private var vgnStore: VGNStore
   @Query private var favorites: [FavoriteV1]
@@ -105,11 +108,25 @@ struct ContentView: View {
             }
           }
         }
+        .searchable(text: $searchText)
         .toolbar {
-          ToolbarItemGroup(placement: .navigationBarTrailing) {
+          ToolbarItem(placement: .topBarTrailing) {
+            Button(action: {
+              visibleSettings.toggle()
+            }) {
+              Label("Settings", systemImage: "gear")
+            }.sheet(isPresented: $visibleSettings) {
+              Settings()
+                .environment(\.showingSheet, self.$visibleSettings)
+            }
+          }
+          ToolbarItemGroup(
+            placement: .navigationBarTrailing
+          ) {
             if !favoriteStops.isEmpty {
               EditButton()
             }
+
             Button(action: {
               visibleStationSelector.toggle()
             }) {

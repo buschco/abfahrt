@@ -54,6 +54,7 @@
 		3B07B7BD2ECA70C300702EDD /* widgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = widgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B07B7BF2ECA70C300702EDD /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		3B07B7C12ECA70C300702EDD /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		3B4CD9B22EF86EAF0044DBAE /* widgetsExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = widgetsExtension.entitlements; sourceTree = "<group>"; };
 		3B78BB152D3D8CC200B92ABA /* abfahrt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = abfahrt.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B78BB292D3D8CC300B92ABA /* abfahrtTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = abfahrtTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B78BB332D3D8CC300B92ABA /* abfahrtUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = abfahrtUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -71,6 +72,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				error.swift,
+				UserData.swift,
 				vgn.swift,
 			);
 			target = 3B07B7BC2ECA70C300702EDD /* widgetsExtension */;
@@ -160,6 +162,7 @@
 		3B78BB0C2D3D8CC200B92ABA = {
 			isa = PBXGroup;
 			children = (
+				3B4CD9B22EF86EAF0044DBAE /* widgetsExtension.entitlements */,
 				3B78BB172D3D8CC200B92ABA /* abfahrt */,
 				3B78BB2C2D3D8CC300B92ABA /* abfahrtTests */,
 				3B78BB362D3D8CC300B92ABA /* abfahrtUITests */,
@@ -409,6 +412,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = widgetsExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -442,6 +446,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = widgetsExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -507,6 +512,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = dev.busch.abfahrt;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -552,6 +558,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = dev.busch.abfahrt;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
