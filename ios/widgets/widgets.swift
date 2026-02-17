@@ -61,28 +61,14 @@ struct Provider: AppIntentTimelineProvider {
       let departures = departuresByStopId[stop.id]
       if let departures = departures {
         if case .loaded(let departures) = departures {
-          let favoriteDeparturesSameDirectionDuplicated = departures.filter { departure in
+          let favoriteDepartures = departures.filter { departure in
             return favorite.departureIds.contains(departure.id)
           }
-
-          let favoriteLines = Dictionary(
-            grouping: favoriteDeparturesSameDirectionDuplicated,
-            by: {
-              departure in
-              return "\(departure.name)-\(departure.directionType)"
-            }
-          )
 
           return DeparturesEntry.DeparturesEntryData(
             favorite: favorite,
             stop: stop,
-            departures: favoriteLines.map { (lineId, departures) in
-              return .init(
-                product: departures[0].product,
-                name: departures[0].name,
-                lineId: lineId,
-                departures: departures)
-            }
+            departures: departures
           )
 
         }
@@ -116,14 +102,6 @@ struct DeparturesEntry: TimelineEntry {
   struct DeparturesEntryData {
     let favorite: FavoriteV1
     let stop: VGN.Stop
-    let departures: [DepartureGroup]
-  }
-
-  struct DepartureGroup: Identifiable {
-    let product: VGN.Product
-    let name: String
-    let lineId: String
-    var id: String { lineId }
     let departures: [VGN.Stop.Departure]
   }
 }
@@ -133,54 +111,46 @@ struct widgetsEntryView: View {
 
   var body: some View {
     VStack(alignment: .leading) {
-      if let data = entry.data?[0] {
-        ForEach(data.departures) { departureGroup in
-          VStack(alignment: .leading) {
-            HStack {
-              Image(
-                systemName: departureGroup.product.toSFSymbol()
-              )
-              Text(departureGroup.name)
-            }
-            Text(
-              "to \(departureGroup.departures.map { departure in departure.direction }.joined(separator: "/"))"
-            )
-          }
-
-          Spacer()
-
-          VStack(alignment: .leading, spacing: 2) {
-            let joinedTimes = departureGroup.departures.flatMap { departure in
-              return departure.times.map { time in
-                return (
-                  "\(departure.direction)-\(time.time)",
-                  departure.direction,
-                  time
+      if let data = entry.data?.first {
+        ForEach(data.departures) { departureWithTimes in
+          /*  VStack(alignment: .leading) {
+              HStack {
+                Image(
+                  systemName: departureWithTimes.product.toSFSymbol()
                 )
+                Text(departureWithTimes.name)
               }
-            }.sorted { a, b in return b.2.time > a.2.time }.prefix(3)
-
-            let showDirectionPostfix =
-              Set(
-                joinedTimes.map {
-                  tripple in tripple.1
-                }
-              ).count > 1
-
-            ForEach(joinedTimes, id: \.0) { (id, direction, time) in
-              let timeStr = formatter.localizedString(for: time.time, relativeTo: Date())
-              VStack(alignment: .leading, spacing: 2) {
-                if showDirectionPostfix {
-                  Text(
-                    "\(timeStr) (\(direction))"
-                  )
-                } else {
-                  Text(timeStr)
-                }
-
-              }
+              Text(
+                  "to \(departureWithTimes.directionType.toString())"
+              )
             }
-          }
+          
+            Spacer()
+          
+            VStack(alignment: .leading, spacing: 2) {
+              let joinedTimes = departureWithTimes.times
+          
+              let showDirectionPostfix =
+                Set(
+                  joinedTimes.map {
+                    tripple in tripple.1
+                  }
+                ).count > 1
+          
+              ForEach(joinedTimes, id: \.0) { (id, direction, time) in
+                let timeStr = formatter.localizedString(for: time.time, relativeTo: Date())
+                VStack(alignment: .leading, spacing: 2) {
+                  if showDirectionPostfix {
+                    Text(
+                      "\(timeStr) (\(direction))"
+                    )
+                  } else {
+                    Text(timeStr)
+                  }
+          
+                }
+              }
+            }*/
         }
 
       } else {
@@ -231,13 +201,7 @@ extension ConfigurationAppIntent {
         ),
         stop: .sampleStop(),
         departures: [
-          .init(
-            product: .Subway,
-            name: "U2",
-            lineId: "U2",
-            departures: [
-              .sampleDeparture()
-            ])
+          .sampleDeparture()
         ]
       )
     ]

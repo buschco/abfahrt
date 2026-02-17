@@ -69,31 +69,13 @@ struct DepartureSelectorList: View {
 
           return departure.name.lowercased()
             .contains(searchText.lowercased())
-            || departure.direction.lowercased()
-              .contains(searchText.lowercased())
             || departure.product.rawValue.lowercased()
               .contains(searchText.lowercased())
         },
         id: \.id,
         selection: $selectedDepartures
       ) { departure in
-        VStack(alignment: .leading) {
-          HStack {
-            Image(systemName: departure.product.toSFSymbol())
-            Text(departure.name)
-            Text("to \(departure.direction)")
-          }
-          .font(.headline)
-          ForEach(departure.times.prefix(3)) { time in
-            VStack(alignment: .leading) {
-              Text(
-                formatter.localizedString(
-                  for: time.time, relativeTo: Date()
-                )
-              )
-            }
-          }
-        }
+        DepartureWithTimes(departure: departure)
       }
     }
     .searchable(text: $searchText)

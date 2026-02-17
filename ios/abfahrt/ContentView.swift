@@ -160,11 +160,12 @@ struct StopListItem: View {
             )
           }
         case .loaded(let departures):
-          let favoriteDeparturesSameDirectionDuplicated = departures.filter { departure in
-            return favorite.departureIds.contains(departure.id)
-          }
+          let favoriteDepartures =
+            departures.filter { departure in
+              return favorite.departureIds.contains(departure.id)
+            }
 
-          if favoriteDeparturesSameDirectionDuplicated.isEmpty {
+          if favoriteDepartures.isEmpty {
             VStack {
               Text("No Departures in the next hour")
                 .font(.caption)
@@ -172,59 +173,10 @@ struct StopListItem: View {
             }
           }
 
-          let favoriteLines = Dictionary(
-            grouping: favoriteDeparturesSameDirectionDuplicated,
-            by: {
-              departure in
-              return "\(departure.name)-\(departure.directionType)"
-            }
-          )
-
-          ForEach(favoriteLines.keys.sorted(), id: \.self) { lineIdAndDirection in
-            if let departures = favoriteLines[lineIdAndDirection] {
-              VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                  Image(systemName: departures[0].product.toSFSymbol())
-                  Text(departures[0].name)
-                  Text(
-                    "to \(departures.map { departure in departure.direction}.joined(separator: "/"))"
-                  )
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                  let joinedTimes = departures.flatMap { departure in
-                    return departure.times.map { time in
-                      return (
-                        "\(departure.direction)-\(time.time)",
-                        departure.direction,
-                        time
-                      )
-                    }
-                  }.sorted { a, b in return b.2.time > a.2.time }.prefix(3)
-
-                  let showDirectionPostfix =
-                    Set(
-                      joinedTimes.map {
-                        tripple in tripple.1
-                      }
-                    ).count > 1
-
-                  ForEach(joinedTimes, id: \.0) { (id, direction, time) in
-                    let timeStr = formatter.localizedString(for: time.time, relativeTo: Date())
-                    VStack(alignment: .leading, spacing: 2) {
-                      if showDirectionPostfix {
-                        Text(
-                          "\(timeStr) (\(direction))"
-                        )
-                      } else {
-                        Text(timeStr)
-                      }
-
-                    }
-                  }
-                }
-              }
-            }
+          ForEach(favoriteDepartures, id: \.id) { departureWithTimes in
+            DepartureWithTimes(departure: departureWithTimes)
           }
+
         case .failed(let error):
           VStack {
             Text(error.localizedDescription)

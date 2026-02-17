@@ -84,27 +84,46 @@ struct VGN: Hashable, Codable {
         self.time.ISO8601Format()
       }
       let time: Date
+      let direction: String
       let delayInMinutes: TimeInterval?
     }
 
     struct Departure: Decodable, Identifiable {
-      let id: String
+      var id: String
       let name: String
       let directionType: DirectionType
-      let direction: String
       let times: [DepartureTime]
       let product: Product
+
+      func getShouldDisplayDirectionInTimes(_ count: Int) -> Bool {
+        let uniqeDirections = Array(
+          Set(
+            self.times.prefix(3).map { time in return time.direction }
+          )
+        )
+        return uniqeDirections.count > 1
+      }
+
+      func formatDirections() -> String {
+
+        let uniqeDirections = Array(
+          Set(
+            self.times.map { time in return time.direction }
+          )
+        )
+        return uniqeDirections.joined(separator: "/")
+
+      }
 
       static func sampleDeparture() -> Departure {
         return .init(
           id: "sample",
-          name: "Flughafen",
+          name: "U2",
           directionType: .Outbound,
-          direction: "Flughafen",
           times: [
-            .init(time: Date.now, delayInMinutes: nil),
-            .init(time: Date.now + 5, delayInMinutes: nil),
-            .init(time: Date.now + 10, delayInMinutes: nil),
+            .init(time: Date.now, direction: "Flughafen", delayInMinutes: nil),
+            .init(time: Date.now + 5, direction: "Ziegelstein", delayInMinutes: nil),
+            .init(time: Date.now + 10, direction: "Flughafen", delayInMinutes: nil),
           ],
           product: .Subway
 
@@ -128,11 +147,18 @@ struct VGN: Hashable, Codable {
         print("\(str) is a unknown direction type")
         return .Unknown
       }
+      func toString() -> String {
+        switch self {
+        case .Inbound: return "Einwärts"
+        case .Outbound: return "Auswärts"
+        case .Unknown: return "Richtung"
+        }
+
+      }
     }
 
     struct DepartureAtTime: Decodable {
       let name: String
-      let direction: String
       let directionType: String
       let time: DepartureTime
       let product: Product
@@ -155,10 +181,10 @@ struct VGN: Hashable, Codable {
 
         return DepartureAtTime(
           name: abfahrt.Linienname,
-          direction: abfahrt.Richtungstext,
           directionType: abfahrt.Richtung,
           time: DepartureTime(
             time: time,
+            direction: abfahrt.Richtungstext,
             /// TODO should be null if times are same
             delayInMinutes: time.distance(to: timeWithDelay)
           ),
@@ -170,7 +196,7 @@ struct VGN: Hashable, Codable {
         grouping: departuresAtTime,
         by: {
           departure in
-          return "\(departure.name)-\(departure.direction)"
+          return "\(departure.name)-\(departure.directionType)"
         }
       )
 
@@ -181,7 +207,6 @@ struct VGN: Hashable, Codable {
           id: id,
           name: deps[0].name,
           directionType: DirectionType.fromString(str: deps[0].directionType),
-          direction: deps[0].direction,
           times: deps.map { departure in
             departure.time
           },
