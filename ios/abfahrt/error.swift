@@ -51,20 +51,32 @@ struct DiskCache {
     _ loadRemote: @escaping () async throws -> T
   ) async throws -> T {
 
+    let willStore = mode == nil || mode?.contains(where: { m in m == .noStore }) == false
+    let willUseStored = mode == nil || mode?.contains(where: { m in m == .noCache }) == false
+
+    print("[cache] \(key) (willStore \(willStore), willUseStored \(willUseStored))")
     let fileURL = try fileURLForCache(named: key)
 
-    if mode?.contains(where: { m in m == .noCache }) == false {
+    if willUseStored {
       if let data = try? Data(contentsOf: fileURL),
         let decoded = try? JSONDecoder().decode(T.self, from: data)
       {
+        print("[cache] \(key) returning stored result")
         return decoded
       }
     }
 
+    print("[cache] \(key) fetching")
+
     let value = try await loadRemote()
 
     let encoded = try JSONEncoder().encode(value)
-    try encoded.write(to: fileURL, options: .atomic)
+
+    if willStore {
+      print("[cache] \(key) storing")
+
+      try encoded.write(to: fileURL, options: .atomic)
+    }
 
     return value
   }

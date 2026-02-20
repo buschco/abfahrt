@@ -1,5 +1,6 @@
 import CryptoKit
 import SwiftUI
+import WidgetKit
 
 @MainActor
 class VGNStore: ObservableObject {
@@ -47,13 +48,16 @@ class VGNStore: ObservableObject {
     let id = stopIds.sorted()
       .map(String.init)
       .joined(separator: "-")
-
+     // we need some check if the file is still new
+      
     let departuresByStopId = try await DiskCache.load(
-      key: "favorites-\(id)",
-      mode: []
+      key: "favorites",
+      mode: [.noCache,.noStore]
     ) {
-      return await VGN.loadDeparturesForStopsNew(stopIds: stopIds)
+      return await VGN.loadDeparturesForStops(stopIds: stopIds)
     }
+
+    WidgetCenter.shared.reloadAllTimelines()
 
     return .init(
       departuresByStopId: departuresByStopId,

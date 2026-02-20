@@ -43,34 +43,20 @@ struct Provider: AppIntentTimelineProvider {
       try! await sharedModelContainer
       .mainContext.fetch(fetchDescriptor)
 
-    let favoriteStops = favorites.compactMap { favorite in
-      let stop = vgn.getStop(id: favorite.stopId)
-      if let stop = stop {
-        return (favorite, stop)
-      } else {
-        return nil
-      }
-    }
-
     let departuresByStopId = await VGN.loadDeparturesForStops(
-      stops: favoriteStops.map {
-        (favorite, stop) in stop
-      })
+      stopIds: favorites.map { favorite in favorite.stopId })
 
-    let data = favoriteStops.compactMap { (favorite, stop) in
-      let departures = departuresByStopId[stop.id]
-      if let departures = departures {
-        if case .loaded(let departures) = departures {
-          let favoriteDepartures = departures.filter { departure in
-            return favorite.departureIds.contains(departure.id)
-          }
+    let data = favorites.compactMap { favorite in
+      let stop = vgn.getStop(id: favorite.stopId)
 
+      if let stop = stop {
+        let departures = departuresByStopId[favorite.stopId]
+        if let departures = departures {
           return DeparturesEntry.DeparturesEntryData(
             favorite: favorite,
             stop: stop,
             departures: departures
           )
-
         }
       }
       return nil

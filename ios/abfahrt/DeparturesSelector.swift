@@ -111,6 +111,7 @@ struct DepartureSelectorList: View {
           }
 
           vgnStore.favorites = .loading
+          
         }
       }
     }

@@ -7,6 +7,7 @@
 
 import CoreLocation
 import Foundation
+import WidgetKit
 
 let urlSession: URLSession = .shared
 let dateFormatter = ISO8601DateFormatter()
@@ -282,7 +283,7 @@ struct VGN: Hashable, Codable {
     return VGN(stops: stops)
   }
 
-  static func loadDeparturesForStopsNew(
+  static func loadDeparturesForStops(
     stopIds: [Int]
   ) async -> [Int: [VGN.Stop.Departure]] {
     print(
@@ -315,39 +316,4 @@ struct VGN: Hashable, Codable {
       return departuresByStopId
     }
   }
-
-  static func loadDeparturesForStops(
-    stops: [VGN.Stop]
-  ) async -> [Int: Loadable<[VGN.Stop.Departure]>] {
-    print(
-      "load for \(stops.count): \(stops.map{stop in stop.id.formatted()}.joined(separator: ", "))"
-    )
-    return await withTaskGroup(
-      of: (
-        stopId: Int,
-        departures: Loadable<[VGN.Stop.Departure]>
-      ).self
-    ) {
-      group in
-      for stop in stops {
-        group.addTask {
-          do {
-            let departures = try await stop.loadDepartures()
-            return (stopId: stop.id, departures: Loadable.loaded(departures))
-          } catch {
-            return (stopId: stop.id, departures: Loadable.failed(.unknown(error)))
-          }
-        }
-      }
-
-      var departuresByStopId = [Int: Loadable<[VGN.Stop.Departure]>]()
-
-      for await (stopId, departures) in group {
-        departuresByStopId[stopId] = departures
-      }
-
-      return departuresByStopId
-    }
-  }
-
 }
