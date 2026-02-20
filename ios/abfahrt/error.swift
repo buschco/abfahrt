@@ -20,6 +20,24 @@ struct DiskCache {
     case noCache, noStore
   }
 
+  static func clear(prefix: String) throws {
+    let cacheDirectory = try FileManager.default.url(
+      for: .cachesDirectory,
+      in: .userDomainMask,
+      appropriateFor: nil,
+      create: false
+    )
+
+    let fileURLs = try FileManager.default.contentsOfDirectory(
+      at: cacheDirectory,
+      includingPropertiesForKeys: nil
+    )
+
+    for fileURL in fileURLs where fileURL.lastPathComponent.hasPrefix(prefix) {
+      try FileManager.default.removeItem(at: fileURL)
+    }
+  }
+
   static func load<T: Codable & Hashable>(
     key: String,
     _ loadRemote: @escaping () async throws -> T

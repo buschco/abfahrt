@@ -65,12 +65,12 @@ struct ContentView: View {
               .buttonStyle(.borderedProminent)
             }
           } else {
-            switch vgnStore.departures {
+            switch vgnStore.favorites {
             case .loading:
               ProgressView()
                 .task {
-                  await vgnStore.loadDeparturesForStops(
-                    stops: favoriteStops.map { (favorite, stop) in stop }
+                  await vgnStore.loadFavorites(
+                    favorites: favorites
                   )
                 }
             case .failed(let error):
@@ -80,15 +80,15 @@ struct ContentView: View {
                   .foregroundStyle(.secondary)
 
                 Button("Retry") {
-                  vgnStore.departures = .loading
+                  vgnStore.favorites = .loading
                 }
                 .buttonStyle(.borderedProminent)
               }
-            case .loaded(let departures):
+            case .loaded(let loadedFavorites):
               List {
                 ForEach(favoriteStops, id: \.1.id) { (favorite, stop) in
                   let stop = vgn.getStop(id: favorite.stopId)
-                  let departures = departures[favorite.stopId]
+                  let departures = loadedFavorites.departuresByStopId[favorite.stopId]
                   if let stop = stop {
                     StopListItem(
                       stop: stop,
@@ -100,8 +100,8 @@ struct ContentView: View {
               }.refreshable {
                 let favorites = try? context.fetch(FetchDescriptor<FavoriteV1>())
                 if let favorites = favorites {
-                  await vgnStore.loadDeparturesForStops(
-                    stops: favorites.compactMap { favorite in vgn.getStop(id: favorite.stopId) }
+                  await vgnStore.loadFavorites(
+                    favorites: favorites
                   )
                 }
               }
@@ -145,56 +145,41 @@ struct ContentView: View {
 struct StopListItem: View {
   let stop: VGN.Stop
   let favorite: FavoriteV1
-  let departures: Loadable<[VGN.Stop.Departure]>?
+  let departures: [VGN.Stop.Departure]?
   @EnvironmentObject private var vgnStore: VGNStore
   @Environment(\.modelContext) private var context
 
   var body: some View {
     Section(stop.name) {
-      if let departures = departures {
-        switch departures {
-        case .loading:
-          ProgressView("Loading VGN data…").task {
-            await vgnStore.loadDeparturesForStops(
-              stops: [stop]
-            )
-          }
-        case .loaded(let departures):
-          let favoriteDepartures =
-            departures.filter { departure in
-              return favorite.departureIds.contains(departure.id)
-            }
 
-          if favoriteDepartures.isEmpty {
-            VStack {
-              Text("No Departures in the next hour")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
-          }
+      let favoriteDepartures =
+        departures?.filter { departure in
+          return favorite.departureIds.contains(departure.id)
+        }
 
-          ForEach(favoriteDepartures, id: \.id) { departureWithTimes in
-            DepartureWithTimes(departure: departureWithTimes)
-          }
-
-        case .failed(let error):
+      if let favoriteDepartures = favoriteDepartures {
+        if favoriteDepartures.isEmpty {
           VStack {
-            Text(error.localizedDescription)
+            Text("No Departures in the next hour")
               .font(.caption)
               .foregroundStyle(.secondary)
-            Button("Retry") {
-              //vgnStore.loadDeparturesForStops(stops: [stop])
-            }
-            .buttonStyle(.borderedProminent)
           }
         }
-      } else {
-        ProgressView().task {
-          await vgnStore.loadDeparturesForStops(
-            stops: [stop]
-          )
+
+        ForEach(favoriteDepartures, id: \.id) { departureWithTimes in
+          DepartureWithTimes(count: 3, departure: departureWithTimes)
         }
+      } else {
+        VStack {
+          Text("Failed to load departures for this stop")
+          Button("Retry") {
+            //vgnStore.loadDeparturesForStops(stops: [stop])
+          }
+          .buttonStyle(.borderedProminent)
+        }
+
       }
+
     }
   }
 }

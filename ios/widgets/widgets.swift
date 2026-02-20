@@ -35,7 +35,7 @@ struct Provider: AppIntentTimelineProvider {
     var entries: [DeparturesEntry] = []
 
     let vgn = try! await VGN.loadStations()
-    var sharedModelContainer: ModelContainer = createSharedModelContainer()
+    let sharedModelContainer: ModelContainer = createSharedModelContainer()
 
     let fetchDescriptor = FetchDescriptor<FavoriteV1>()
 
@@ -113,44 +113,7 @@ struct widgetsEntryView: View {
     VStack(alignment: .leading) {
       if let data = entry.data?.first {
         ForEach(data.departures) { departureWithTimes in
-          /*  VStack(alignment: .leading) {
-              HStack {
-                Image(
-                  systemName: departureWithTimes.product.toSFSymbol()
-                )
-                Text(departureWithTimes.name)
-              }
-              Text(
-                  "to \(departureWithTimes.directionType.toString())"
-              )
-            }
-          
-            Spacer()
-          
-            VStack(alignment: .leading, spacing: 2) {
-              let joinedTimes = departureWithTimes.times
-          
-              let showDirectionPostfix =
-                Set(
-                  joinedTimes.map {
-                    tripple in tripple.1
-                  }
-                ).count > 1
-          
-              ForEach(joinedTimes, id: \.0) { (id, direction, time) in
-                let timeStr = formatter.localizedString(for: time.time, relativeTo: Date())
-                VStack(alignment: .leading, spacing: 2) {
-                  if showDirectionPostfix {
-                    Text(
-                      "\(timeStr) (\(direction))"
-                    )
-                  } else {
-                    Text(timeStr)
-                  }
-          
-                }
-              }
-            }*/
+          DepartureWithTimes(count: 2, departure: departureWithTimes)
         }
 
       } else {

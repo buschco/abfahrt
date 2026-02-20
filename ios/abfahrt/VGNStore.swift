@@ -1,9 +1,14 @@
+import CryptoKit
 import SwiftUI
 
 @MainActor
 class VGNStore: ObservableObject {
   @Published var vgn: Loadable<VGN> = .loading
-  @Published var departures: Loadable<[Int: Loadable<[VGN.Stop.Departure]>]> = .loading
+  struct FavoritesDepartures {
+    var departuresByStopId: [Int: [VGN.Stop.Departure]]
+    var time: TimeInterval
+  }
+  @Published var favorites: Loadable<FavoritesDepartures> = .loading
 
   private static func fileURL() throws -> URL {
     try FileManager.default.url(
@@ -34,15 +39,34 @@ class VGNStore: ObservableObject {
     }
   }
 
-  func loadDeparturesForStops(stops: [VGN.Stop]) async {
-    var departuresByStopId = await VGN.loadDeparturesForStops(stops: stops)
+  static func loadFavorites(favorites: [FavoriteV1]) async throws -> FavoritesDepartures {
+    let stopIds =
+      favorites
+      .map { favorite in favorite.stopId }
 
-    if case .loaded(let departures) = self.departures {
-      departures.keys.forEach { stopId in
-        let departures = departuresByStopId[stopId]
-        departuresByStopId[stopId] = departures
-      }
+    let id = stopIds.sorted()
+      .map(String.init)
+      .joined(separator: "-")
+
+    let departuresByStopId = try await DiskCache.load(
+      key: "favorites-\(id)",
+      mode: []
+    ) {
+      return await VGN.loadDeparturesForStopsNew(stopIds: stopIds)
     }
-    self.departures = .loaded(departuresByStopId)
+
+    return .init(
+      departuresByStopId: departuresByStopId,
+      time: TimeInterval()
+    )
+  }
+
+  func loadFavorites(favorites: [FavoriteV1]) async {
+    do {
+      let nextFavorites = try await VGNStore.loadFavorites(favorites: favorites)
+      self.favorites = .loaded(nextFavorites)
+    } catch {
+      self.favorites = .failed(MyError.unknown(error))
+    }
   }
 }

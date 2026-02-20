@@ -79,7 +79,7 @@ struct VGN: Hashable, Codable {
       }
     }
 
-    struct DepartureTime: Decodable, Identifiable {
+    struct DepartureTime: Hashable, Codable, Identifiable {
       var id: String {
         self.time.ISO8601Format()
       }
@@ -88,7 +88,7 @@ struct VGN: Hashable, Codable {
       let delayInMinutes: TimeInterval?
     }
 
-    struct Departure: Decodable, Identifiable {
+    struct Departure: Hashable, Codable, Identifiable {
       var id: String
       let name: String
       let directionType: DirectionType
@@ -132,7 +132,7 @@ struct VGN: Hashable, Codable {
 
     }
 
-    enum DirectionType: Decodable {
+    enum DirectionType: Hashable, Codable {
       case Inbound, Outbound, Unknown
       static func fromString(str: String) -> Self {
 
@@ -164,11 +164,11 @@ struct VGN: Hashable, Codable {
       let product: Product
     }
 
-    func loadDepartures() async throws -> [Departure] {
+    static func loadDeparturesForStopId(id: Int) async throws -> [Departure] {
       let departuresRequest = URLRequest(
         url: URL(
           string:
-            "https://start.vag.de/dm/api/v1/abfahrten/VGN/\(self.id)?timespan=60&limitcount=100"
+            "https://start.vag.de/dm/api/v1/abfahrten/VGN/\(id)?timespan=60&limitcount=100"
         )!
       )
       let (departuresResult, _) = try await urlSession.data(for: departuresRequest)
@@ -214,6 +214,10 @@ struct VGN: Hashable, Codable {
         )
 
       }
+    }
+
+    func loadDepartures() async throws -> [Departure] {
+      return try await VGN.Stop.loadDeparturesForStopId(id: self.id)
     }
 
     func getPosition() -> CLLocation? {
@@ -276,6 +280,40 @@ struct VGN: Hashable, Codable {
     print("loaded \(stops.count) stations")
 
     return VGN(stops: stops)
+  }
+
+  static func loadDeparturesForStopsNew(
+    stopIds: [Int]
+  ) async -> [Int: [VGN.Stop.Departure]] {
+    print(
+      "load for \(stopIds.count): \(stopIds.map{stopId in stopId.formatted()}.joined(separator: ", "))"
+    )
+    return await withTaskGroup(
+      of: (
+        stopId: Int,
+        departures: [VGN.Stop.Departure]
+      ).self
+    ) {
+      group in
+      for stopId in stopIds {
+        group.addTask {
+          do {
+            let departures = try await VGN.Stop.loadDeparturesForStopId(id: stopId)
+            return (stopId: stopId, departures: departures)
+          } catch {
+            return (stopId: stopId, departures: [])
+          }
+        }
+      }
+
+      var departuresByStopId = [Int: [VGN.Stop.Departure]]()
+
+      for await (stopId, departures) in group {
+        departuresByStopId[stopId] = departures
+      }
+
+      return departuresByStopId
+    }
   }
 
   static func loadDeparturesForStops(

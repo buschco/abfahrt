@@ -33,6 +33,7 @@ struct DepartureSelectorList: View {
   @State private var selectedDepartures = Set<String>()
   @State private var productFilter: ProductFilter = .All
   @Environment(\.showingSheet) var showingSheet
+  @EnvironmentObject private var vgnStore: VGNStore
   @Query private var favorites: [FavoriteV1]
 
   var body: some View {
@@ -75,7 +76,7 @@ struct DepartureSelectorList: View {
         id: \.id,
         selection: $selectedDepartures
       ) { departure in
-        DepartureWithTimes(departure: departure)
+        DepartureWithTimes(count: 3, departure: departure)
       }
     }
     .searchable(text: $searchText)
@@ -108,6 +109,8 @@ struct DepartureSelectorList: View {
           if let showingSheet = showingSheet {
             showingSheet.wrappedValue = false
           }
+
+          vgnStore.favorites = .loading
         }
       }
     }

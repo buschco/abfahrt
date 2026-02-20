@@ -15,6 +15,5 @@ struct widgetsBundle: WidgetBundle {
     widgets()
     widgetsControl()
     widgetsLiveActivity()
-
   }
 }

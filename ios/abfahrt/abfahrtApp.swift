@@ -22,5 +22,20 @@ struct abfahrtApp: App {
         }.environmentObject(vgnStore)
     }
     .modelContainer(sharedModelContainer)
+    .backgroundTask(
+      .appRefresh("dev.busch.abfahrt.refresh"),
+    ) {
+
+      let context = ModelContext(sharedModelContainer)
+
+      do {
+        let descriptor = FetchDescriptor<FavoriteV1>()
+        let favorites = try context.fetch(descriptor)
+
+        try? await VGNStore.loadFavorites(favorites: favorites)
+
+      } catch {}
+
+    }
   }
 }

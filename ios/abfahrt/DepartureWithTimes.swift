@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct DepartureWithTimes: View {
+  let count: Int
   let departure: VGN.Stop.Departure
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
@@ -21,9 +22,9 @@ struct DepartureWithTimes: View {
       }
 
       VStack(alignment: .leading, spacing: 2) {
-        let showDirectionPostfix = departure.getShouldDisplayDirectionInTimes(3)
+        let showDirectionPostfix = departure.getShouldDisplayDirectionInTimes(count)
 
-        ForEach(departure.times.prefix(3)) { time in
+        ForEach(departure.times.prefix(count)) { time in
           let timeStr = formatter.localizedString(for: time.time, relativeTo: Date())
           VStack(alignment: .leading, spacing: 2) {
             if showDirectionPostfix {
@@ -42,6 +43,9 @@ struct DepartureWithTimes: View {
 
 #Preview {
   HStack {
-    DepartureWithTimes(departure: .sampleDeparture())
+    DepartureWithTimes(
+      count: 3,
+      departure: .sampleDeparture()
+    )
   }.padding(103)
 }
