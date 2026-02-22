@@ -5,7 +5,6 @@
 //  Created by Colin Busch on 19.01.25.
 //
 
-import SwiftData
 import SwiftUI
 
 struct ContentView: View {
@@ -14,13 +13,13 @@ struct ContentView: View {
   @State private var visibleSettings = false
   @State private var visibleStationSelector = false
   @EnvironmentObject private var vgnStore: VGNStore
-  @Query private var favorites: [FavoriteV1]
-  @Environment(\.modelContext) private var context
+  @EnvironmentObject private var favoritesStore: FavoritesAppStore
 
   private func deleteItems(offsets: IndexSet) {
     withAnimation {
       for index in offsets {
-        context.delete(favorites[index])
+        favoritesStore.remove(at: offsets)
+
       }
     }
   }
@@ -44,7 +43,7 @@ struct ContentView: View {
           .buttonStyle(.borderedProminent)
         }
       case .loaded(let vgn):
-        let favoriteStops = favorites.compactMap { favorite in
+        let favoriteStops = favoritesStore.favorites.compactMap { favorite in
           let stop = vgn.getStop(id: favorite.stopId)
           if let stop = stop {
             return (favorite, stop)
@@ -70,7 +69,7 @@ struct ContentView: View {
               ProgressView()
                 .task {
                   await vgnStore.loadFavorites(
-                    favorites: favorites
+                    favorites: favoritesStore.favorites
                   )
                 }
             case .failed(let error):
@@ -98,12 +97,9 @@ struct ContentView: View {
                   }
                 }.onDelete(perform: deleteItems)
               }.refreshable {
-                let favorites = try? context.fetch(FetchDescriptor<FavoriteV1>())
-                if let favorites = favorites {
-                  await vgnStore.loadFavorites(
-                    favorites: favorites
-                  )
-                }
+                await vgnStore.loadFavorites(
+                  favorites: favoritesStore.favorites
+                )
               }
             }
           }
@@ -144,10 +140,9 @@ struct ContentView: View {
 
 struct StopListItem: View {
   let stop: VGN.Stop
-  let favorite: FavoriteV1
+  let favorite: FavoriteV2
   let departures: [VGN.Stop.Departure]?
   @EnvironmentObject private var vgnStore: VGNStore
-  @Environment(\.modelContext) private var context
 
   var body: some View {
     Section(stop.name) {
@@ -186,31 +181,26 @@ struct StopListItem: View {
 
 struct ContentViewPreview: View {
   @StateObject private var vgnStore = VGNStore()
+  @StateObject private var favoritesStore = FavoritesAppStore()
 
   var body: some View {
     ContentView()
       .environmentObject(vgnStore)
+      .environmentObject(favoritesStore)
   }
 }
 
 #Preview {
-  let container = createSharedModelContainer()
-
-  let hauptbahnhof = FavoriteV1(
-    stopId: 510,
-    departureIds: ["U2-Flughafen"]
-  )
-  container.mainContext.insert(
-    hauptbahnhof
-  )
+  FavoritesBaseStore.shared.save([
+    FavoriteV2(
+      stopId: 510,
+      departureIds: ["U2-Flughafen"]
+    )
+  ])
 
   return ContentViewPreview()
-    .modelContainer(container)
 }
 
 #Preview {
-  let container = createSharedModelContainer()
-
   return ContentViewPreview()
-    .modelContainer(container)
 }

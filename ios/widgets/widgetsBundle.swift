@@ -5,7 +5,6 @@
 //  Created by Colin Busch on 16.11.25.
 //
 
-import SwiftData
 import SwiftUI
 import WidgetKit
 

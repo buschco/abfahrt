@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 enum ProductFilter: String, CaseIterable, Hashable, Codable, Identifiable {
@@ -27,14 +26,13 @@ enum ProductFilter: String, CaseIterable, Hashable, Codable, Identifiable {
 
 struct DepartureSelectorList: View {
   let stop: VGN.Stop
-  @Environment(\.modelContext) private var context
   @State private var searchText = ""
   @State private var departures: [VGN.Stop.Departure] = []
   @State private var selectedDepartures = Set<String>()
   @State private var productFilter: ProductFilter = .All
   @Environment(\.showingSheet) var showingSheet
   @EnvironmentObject private var vgnStore: VGNStore
-  @Query private var favorites: [FavoriteV1]
+  @EnvironmentObject private var favortiesStore: FavoritesAppStore
 
   var body: some View {
     let departuresByProductFilter = Dictionary(
@@ -84,34 +82,33 @@ struct DepartureSelectorList: View {
     .toolbar {
       ToolbarItemGroup(placement: .navigationBarTrailing) {
         Button("Done") {
-          let existingFavoriteStop = favorites.first(where: { favorite in
+          let existingFavoriteStop = favortiesStore.favorites.first(where: { favorite in
             favorite.stopId == stop.id
           })
           if let existingFavoriteStop = existingFavoriteStop {
-            try! context.transaction {
-              context.delete(existingFavoriteStop)
-              context.insert(
-                FavoriteV1(
-                  stopId: stop.id,
-                  departureIds: selectedDepartures.union(existingFavoriteStop.departureIds)
-                )
+
+            favortiesStore.add(
+              FavoriteV2(
+                stopId: stop.id,
+                departureIds: selectedDepartures.union(existingFavoriteStop.departureIds)
               )
-            }
+            )
+
           } else {
-            context.insert(
-              FavoriteV1(
+            favortiesStore.add(
+              FavoriteV2(
                 stopId: stop.id,
                 departureIds: selectedDepartures
               )
             )
           }
-          try! context.save()
+
           if let showingSheet = showingSheet {
             showingSheet.wrappedValue = false
           }
 
           vgnStore.favorites = .loading
-          
+
         }
       }
     }

@@ -73,7 +73,7 @@
 			membershipExceptions = (
 				DepartureWithTimes.swift,
 				error.swift,
-				UserData.swift,
+				FavoritesBaseStore.swift,
 				vgn.swift,
 			);
 			target = 3B07B7BC2ECA70C300702EDD /* widgetsExtension */;

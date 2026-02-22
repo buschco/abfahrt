@@ -5,7 +5,6 @@
 //  Created by Colin Busch on 16.11.25.
 //
 
-import SwiftData
 import SwiftUI
 import WidgetKit
 
@@ -35,32 +34,37 @@ struct Provider: AppIntentTimelineProvider {
     var entries: [DeparturesEntry] = []
 
     let vgn = try! await VGN.loadStations()
-    let sharedModelContainer: ModelContainer = createSharedModelContainer()
+    let favorites = (try? FavoritesBaseStore.shared.load()) ?? []
 
-    let fetchDescriptor = FetchDescriptor<FavoriteV1>()
+    let firstFavorite = favorites.first
 
-    let favorites =
-      try! await sharedModelContainer
-      .mainContext.fetch(fetchDescriptor)
+    guard let firstFavorite = firstFavorite else {
+      return Timeline(entries: [], policy: .atEnd)
+    }
 
     let departuresByStopId = await VGN.loadDeparturesForStops(
-      stopIds: favorites.map { favorite in favorite.stopId })
+      stopIds: [firstFavorite.stopId]
+    )
 
-    let data = favorites.compactMap { favorite in
-      let stop = vgn.getStop(id: favorite.stopId)
+    let stop = vgn.getStop(id: firstFavorite.stopId)
 
-      if let stop = stop {
-        let departures = departuresByStopId[favorite.stopId]
-        if let departures = departures {
-          return DeparturesEntry.DeparturesEntryData(
-            favorite: favorite,
-            stop: stop,
-            departures: departures
-          )
-        }
-      }
-      return nil
+    guard let stop = stop else {
+      return Timeline(entries: [], policy: .atEnd)
     }
+
+    let departures = departuresByStopId[firstFavorite.stopId]
+
+    guard let departures = departures else {
+      return Timeline(entries: [], policy: .atEnd)
+    }
+
+    let data = [
+      DeparturesEntry.DeparturesEntryData(
+        favorite: firstFavorite,
+        stop: stop,
+        departures: departures
+      )
+    ]
 
     let currentDate = Date()
     for hourOffset in 0..<5 {
@@ -86,7 +90,7 @@ struct DeparturesEntry: TimelineEntry {
   let data: [DeparturesEntryData]?
 
   struct DeparturesEntryData {
-    let favorite: FavoriteV1
+    let favorite: FavoriteV2
     let stop: VGN.Stop
     let departures: [VGN.Stop.Departure]
   }
@@ -111,7 +115,6 @@ struct widgetsEntryView: View {
 
 struct widgets: Widget {
   let kind: String = "widgets"
-  var sharedModelContainer: ModelContainer = createSharedModelContainer()
 
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: ConfigurationAppIntent.self, provider: Provider()) {

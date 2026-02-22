@@ -4,7 +4,6 @@
 //
 //  Created by Colin Busch on 26.10.25.
 //
-import SwiftData
 import SwiftUI
 
 struct WithDataPreview<Value, Content: View>: View {

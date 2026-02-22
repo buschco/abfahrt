@@ -40,7 +40,7 @@ class VGNStore: ObservableObject {
     }
   }
 
-  static func loadFavorites(favorites: [FavoriteV1]) async throws -> FavoritesDepartures {
+  static func loadFavorites(favorites: [FavoriteV2]) async throws -> FavoritesDepartures {
     let stopIds =
       favorites
       .map { favorite in favorite.stopId }
@@ -48,11 +48,11 @@ class VGNStore: ObservableObject {
     let id = stopIds.sorted()
       .map(String.init)
       .joined(separator: "-")
-     // we need some check if the file is still new
-      
+    // we need some check if the file is still new
+
     let departuresByStopId = try await DiskCache.load(
       key: "favorites",
-      mode: [.noCache,.noStore]
+      mode: [.noCache, .noStore]
     ) {
       return await VGN.loadDeparturesForStops(stopIds: stopIds)
     }
@@ -65,7 +65,7 @@ class VGNStore: ObservableObject {
     )
   }
 
-  func loadFavorites(favorites: [FavoriteV1]) async {
+  func loadFavorites(favorites: [FavoriteV2]) async {
     do {
       let nextFavorites = try await VGNStore.loadFavorites(favorites: favorites)
       self.favorites = .loaded(nextFavorites)

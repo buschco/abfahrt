@@ -6,31 +6,27 @@
 //
 
 import CoreData
-import SwiftData
 import SwiftUI
 
 @main
 struct abfahrtApp: App {
   @StateObject private var vgnStore = VGNStore()
-  var sharedModelContainer: ModelContainer = createSharedModelContainer()
+  @State private var favorites = FavoritesAppStore()
 
   var body: some Scene {
     WindowGroup {
       ContentView()
         .task {
           await vgnStore.loadAllStops(noCache: false)
-        }.environmentObject(vgnStore)
+        }
+        .environmentObject(vgnStore)
+        .environmentObject(favorites)
     }
-    .modelContainer(sharedModelContainer)
     .backgroundTask(
       .appRefresh("dev.busch.abfahrt.refresh"),
     ) {
-
-      let context = ModelContext(sharedModelContainer)
-
       do {
-        let descriptor = FetchDescriptor<FavoriteV1>()
-        let favorites = try context.fetch(descriptor)
+        let favorites = (try? FavoritesBaseStore.shared.load()) ?? []
 
         try? await VGNStore.loadFavorites(favorites: favorites)
 
