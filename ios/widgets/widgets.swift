@@ -8,9 +8,15 @@
 import SwiftUI
 import WidgetKit
 
+enum WidgetError: Error {
+  case stopNotFound(String)
+  case unknown(Error)
+}
+
 struct Provider: AppIntentTimelineProvider {
   func placeholder(in context: Context) -> DeparturesEntry {
     DeparturesEntry(
+      error: nil,
       date: Date(),
       configuration: ConfigurationAppIntent(),
       data: nil
@@ -21,6 +27,7 @@ struct Provider: AppIntentTimelineProvider {
     for configuration: ConfigurationAppIntent, in context: Context
   ) async -> DeparturesEntry {
     DeparturesEntry(
+      error: nil,
       date: Date(),
       configuration: configuration,
       data: nil
@@ -31,8 +38,6 @@ struct Provider: AppIntentTimelineProvider {
     for configuration: ConfigurationAppIntent,
     in context: Context
   ) async -> Timeline<DeparturesEntry> {
-    var entries: [DeparturesEntry] = []
-
     let vgn = try! await VGN.loadStations()
     let favorites = (try? FavoritesBaseStore.shared.load()) ?? []
 
@@ -49,7 +54,17 @@ struct Provider: AppIntentTimelineProvider {
     let stop = vgn.getStop(id: firstFavorite.stopId)
 
     guard let stop = stop else {
-      return Timeline(entries: [], policy: .atEnd)
+      return Timeline(
+        entries: [
+          DeparturesEntry(
+            error: .stopNotFound(
+              "stop with id \(firstFavorite.stopId) was not found"
+            ),
+            date: Date(),
+            configuration: configuration,
+            data: []
+          )
+        ], policy: .never)
     }
 
     let departures = departuresByStopId[firstFavorite.stopId]
@@ -59,41 +74,32 @@ struct Provider: AppIntentTimelineProvider {
     }
 
     let data = [
-      DeparturesEntry.DeparturesEntryData(
+      DeparturesEntryData(
         favorite: firstFavorite,
         stop: stop,
-        departures: departures
+        departures: departures.filter({ departure in
+          firstFavorite.departureIds.contains(departure.id)
+        })
       )
     ]
 
-    let currentDate = Date()
-    for hourOffset in 0..<5 {
-      let entryDate = Calendar.current.date(
-        byAdding: .hour, value: hourOffset, to: currentDate
-      )!
-
-      let entry = DeparturesEntry(
-        date: entryDate,
-        configuration: configuration,
-        data: data
-      )
-      entries.append(entry)
-    }
-
-    return Timeline(entries: entries, policy: .atEnd)
+    return Timeline(
+      entries: [
+        DeparturesEntry(
+          error: nil,
+          date: Date(),
+          configuration: configuration,
+          data: data
+        )
+      ], policy: .atEnd)
   }
 }
 
 struct DeparturesEntry: TimelineEntry {
+  let error: WidgetError?
   let date: Date
   let configuration: ConfigurationAppIntent
   let data: [DeparturesEntryData]?
-
-  struct DeparturesEntryData {
-    let favorite: FavoriteV2
-    let stop: VGN.Stop
-    let departures: [VGN.Stop.Departure]
-  }
 }
 
 struct widgetsEntryView: View {
@@ -101,15 +107,24 @@ struct widgetsEntryView: View {
 
   var body: some View {
     VStack(alignment: .leading) {
-      if let data = entry.data?.first {
-        ForEach(data.departures) { departureWithTimes in
-          DepartureWithTimes(count: 2, departure: departureWithTimes)
-        }
 
+      if let data = entry.data?.first {
+        Text(data.stop.name).textCase(.uppercase).font(.caption)
+        ForEach(data.departures) { departureWithTimes in
+          DepartureWithTimes(
+            count: 2,
+            departure: departureWithTimes,
+            relative: false
+          )
+        }
+        Spacer()
+        Text("last refresh: \(entry.date.formatted(date: .omitted, time: .shortened))").font(
+          .caption
+        ).foregroundStyle(.secondary)
       } else {
         Text("empty")
       }
-    }
+    }.stretch()
   }
 }
 
@@ -144,6 +159,7 @@ extension ConfigurationAppIntent {
   widgets()
 } timeline: {
   DeparturesEntry(
+    error: nil,
     date: .now,
     configuration: .starEyes,
     data: [

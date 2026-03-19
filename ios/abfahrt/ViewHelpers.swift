@@ -14,6 +14,19 @@ extension View {
       alignment: alignment
     )
   }
+  func paddingOrDefault(
+    _ padding: CGFloat
+  ) -> some View {
+    #if compiler(>=5.9)
+      if #available(iOSApplicationExtension 17.0, *) {
+        return self
+      } else {
+        return self.padding(padding)
+      }
+    #else
+      return self.padding(padding)
+    #endif
+  }
 }
 
 struct ShowingSheetKey: EnvironmentKey {

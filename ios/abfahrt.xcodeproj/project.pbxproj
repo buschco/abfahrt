@@ -75,6 +75,7 @@
 				error.swift,
 				FavoritesBaseStore.swift,
 				vgn.swift,
+				ViewHelpers.swift,
 			);
 			target = 3B07B7BC2ECA70C300702EDD /* widgetsExtension */;
 		};

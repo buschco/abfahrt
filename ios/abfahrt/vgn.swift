@@ -122,9 +122,9 @@ struct VGN: Hashable, Codable {
           name: "U2",
           directionType: .Outbound,
           times: [
-            .init(time: Date.now, direction: "Flughafen", delayInMinutes: nil),
-            .init(time: Date.now + 5, direction: "Ziegelstein", delayInMinutes: nil),
-            .init(time: Date.now + 10, direction: "Flughafen", delayInMinutes: nil),
+            .init(time: Date.now + 3000, direction: "Flughafen", delayInMinutes: nil),
+            .init(time: Date.now + 5000, direction: "Ziegelstein", delayInMinutes: nil),
+            .init(time: Date.now + 10000, direction: "Flughafen", delayInMinutes: nil),
           ],
           product: .Subway
 

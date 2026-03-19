@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct FavoriteV2: Codable {
+struct FavoriteV2: Codable & Hashable {
   var stopId: Int
   var departureIds: Set<String>
 }

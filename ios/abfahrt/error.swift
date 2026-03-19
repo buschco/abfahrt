@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 enum MyError: Error {
   case notFound(String)
