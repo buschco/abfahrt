@@ -37,23 +37,22 @@ struct DepartureWithTimes: View {
         let showDirectionPostfix = departure.getShouldDisplayDirectionInTimes(count)
 
         ForEach(departure.times.prefix(count)) { time in
-          let timeStr =
-            if relative == true {
-              formatter.localizedString(
-                for: time.time, relativeTo: Date()
-              )
-            } else {
-              time.time.formatted(
-                date: .omitted, time: .shortened
-              )
-            }
-          VStack(alignment: .leading, spacing: 2) {
+
+          let directionInfo =
             if showDirectionPostfix {
-              Text(
-                "\(timeStr) (\(time.direction))"
-              )
+              " (\(time.direction))"
+            } else { "" }
+          HStack(spacing: 3) {
+            if relative == true {
+              Text("in ")
+                + Text(
+                  time.time, style: .relative
+                ) + Text(directionInfo)
             } else {
-              Text(timeStr)
+              Text(
+                time.time.formatted(
+                  date: .omitted, time: .shortened
+                )) + Text(directionInfo)
             }
           }
         }

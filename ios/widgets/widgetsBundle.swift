@@ -11,8 +11,7 @@ import WidgetKit
 @main
 struct widgetsBundle: WidgetBundle {
   var body: some Widget {
-    widgets()
+    FavoriteWidget()
     widgetsControl()
-    widgetsLiveActivity()
   }
 }

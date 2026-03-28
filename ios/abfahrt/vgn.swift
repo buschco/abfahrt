@@ -122,7 +122,7 @@ struct VGN: Hashable, Codable {
           name: "U2",
           directionType: .Outbound,
           times: [
-            .init(time: Date.now + 3000, direction: "Flughafen", delayInMinutes: nil),
+            .init(time: Date.now + 60, direction: "Flughafen", delayInMinutes: nil),
             .init(time: Date.now + 5000, direction: "Ziegelstein", delayInMinutes: nil),
             .init(time: Date.now + 10000, direction: "Flughafen", delayInMinutes: nil),
           ],
@@ -251,7 +251,7 @@ struct VGN: Hashable, Codable {
     return stops.first(where: { stop in stop.id == id })
   }
 
-  static func loadStations() async throws -> VGN {
+  static func loadStations(noCache: Bool) async throws -> VGN {
     let stopsRequest = URLRequest(
       url: URL(string: "https://start.vag.de/dm/api/haltestellen.json/vgn")!
     )

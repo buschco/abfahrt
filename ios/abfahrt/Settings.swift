@@ -28,6 +28,10 @@ struct Settings: View {
             Text(sort.rawValue).tag(sort)
           }
         }
+        
+          Button("Clear Cache") {
+              try? DiskCache.clear(prefix: "all-stops")
+          }
 
       }.navigationTitle("Settings").navigationBarTitleDisplayMode(.large)
     }

@@ -31,7 +31,7 @@ class VGNStore: ObservableObject {
         key: "all-stops",
         mode: mode
       ) {
-        return try await VGN.loadStations()
+        return try await VGN.loadStations(noCache: noCache)
       }
 
       self.vgn = .loaded(nextStations)

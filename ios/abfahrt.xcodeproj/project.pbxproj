@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3B0066C22F77D3D700854554 /* all-stops in Resources */ = {isa = PBXBuildFile; fileRef = 3B0066C12F77D3D700854554 /* all-stops */; };
+		3B0066C32F77D3D700854554 /* all-stops in Resources */ = {isa = PBXBuildFile; fileRef = 3B0066C12F77D3D700854554 /* all-stops */; };
 		3B07B7C02ECA70C300702EDD /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3B07B7BF2ECA70C300702EDD /* WidgetKit.framework */; };
 		3B07B7C22ECA70C300702EDD /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3B07B7C12ECA70C300702EDD /* SwiftUI.framework */; };
 		3B07B7D32ECA70C400702EDD /* widgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3B07B7BD2ECA70C300702EDD /* widgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -51,6 +53,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		3B0066C12F77D3D700854554 /* all-stops */ = {isa = PBXFileReference; lastKnownFileType = text; path = "all-stops"; sourceTree = "<group>"; };
 		3B07B7BD2ECA70C300702EDD /* widgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = widgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B07B7BF2ECA70C300702EDD /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		3B07B7C12ECA70C300702EDD /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
@@ -171,6 +174,7 @@
 				3B07B7C32ECA70C300702EDD /* widgets */,
 				3B07B7BE2ECA70C300702EDD /* Frameworks */,
 				3B78BB162D3D8CC200B92ABA /* Products */,
+				3B0066C12F77D3D700854554 /* all-stops */,
 			);
 			sourceTree = "<group>";
 		};
@@ -333,6 +337,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3B0066C32F77D3D700854554 /* all-stops in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -340,6 +345,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3B0066C22F77D3D700854554 /* all-stops in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
