@@ -23,7 +23,7 @@ struct DepartureWithTimes: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: 2) {
 
       VStack(alignment: .leading) {
         HStack {
@@ -44,15 +44,9 @@ struct DepartureWithTimes: View {
             } else { "" }
           HStack(spacing: 3) {
             if relative == true {
-              Text("in ")
-                + Text(
-                  time.time, style: .relative
-                ) + Text(directionInfo)
+              Text("in \(time.time, style: .relative)\(directionInfo)")
             } else {
-              Text(
-                time.time.formatted(
-                  date: .omitted, time: .shortened
-                )) + Text(directionInfo)
+              Text("\(time.time.formatted(date: .omitted, time: .shortened))\(directionInfo)")
             }
           }
         }

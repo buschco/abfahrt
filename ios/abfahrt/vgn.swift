@@ -53,7 +53,7 @@ struct VGN: Hashable, Codable {
     static func sampleStop() -> Stop {
       return .init(
         id: 510,
-        name: "Hauptbahnhof",
+        name: "Nürnberg Hauptbahnhof",
         codableLocation: nil,
         products: [
           .Bus, .RBahn, .Subway, .Tram, .SBahn,
@@ -122,7 +122,7 @@ struct VGN: Hashable, Codable {
           name: "U2",
           directionType: .Outbound,
           times: [
-            .init(time: Date.now + 60, direction: "Flughafen", delayInMinutes: nil),
+            .init(time: Date.now + 75, direction: "Flughafen", delayInMinutes: nil),
             .init(time: Date.now + 5000, direction: "Ziegelstein", delayInMinutes: nil),
             .init(time: Date.now + 10000, direction: "Flughafen", delayInMinutes: nil),
           ],
@@ -252,6 +252,18 @@ struct VGN: Hashable, Codable {
   }
 
   static func loadStations(noCache: Bool) async throws -> VGN {
+    let mode: [DiskCache.CacheMode]? = if noCache { [.noCache] } else { nil }
+
+    return try await DiskCache.load(
+      key: "all-stops",
+      mode: mode
+    ) {
+      return try await loadStations()
+    }
+
+  }
+
+  private static func loadStations() async throws -> VGN {
     let stopsRequest = URLRequest(
       url: URL(string: "https://start.vag.de/dm/api/haltestellen.json/vgn")!
     )
