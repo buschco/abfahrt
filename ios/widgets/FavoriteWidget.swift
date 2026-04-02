@@ -61,7 +61,7 @@ struct FavoriteStopQuery: EntityQuery {
   func suggestedEntities() async throws -> [FavoriteStopEntity] {
     let favorites = try? FavoritesBaseStore.shared.load()
     let vgn = try! await VGN.loadStations(noCache: false)
-    
+
     guard
       let favorites = favorites,
       favorites.isEmpty == false
@@ -141,7 +141,7 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
     let data: Data?
 
     struct Data {
-      let favorite: FavoriteV2
+      let favorite: Favorite
       let stop: VGN.Stop
       let times: [VGN.Stop.DepartureTime]
       let departure: VGN.Stop.Departure
@@ -156,7 +156,7 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
         configuration: FavoriteWidgetConfigurationIntent(),
         data: .init(
           favorite: .init(
-            stopId: 510, departureIds: ["U2 - Flughafen"]
+            stopId: 510, departureId: "U2 - Flughafen"
           ),
           stop: .sampleStop(),
           times: sampleDeparture.times,
@@ -216,11 +216,11 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
       return Timeline(entries: [], policy: .atEnd)
     }
 
-    let relevantDepartures = departures.filter({ departure in
-      firstFavorite.departureIds.contains(departure.id)
-    })
+    let departure = departures.first { departure in
+      firstFavorite.departureId == departure.id
+    }
 
-    guard let departure = relevantDepartures.first else {
+    guard let departure = departure else {
       return Timeline(entries: [], policy: .atEnd)
     }
 

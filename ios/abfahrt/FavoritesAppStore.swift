@@ -11,7 +11,7 @@ import WidgetKit
 @MainActor
 final class FavoritesAppStore: ObservableObject {
 
-  @Published private(set) var favorites: [FavoriteV2] = []
+  @Published private(set) var favorites: [Favorite] = []
 
   private let storage = FavoritesBaseStore.shared
 
@@ -23,17 +23,15 @@ final class FavoritesAppStore: ObservableObject {
     favorites = (try? storage.load()) ?? []
   }
 
-  func add(_ favorite: FavoriteV2) {
-    var current = favorites.map { item in
-      if item.stopId == favorite.stopId {
-        return favorite
-      } else {
-        return item
-      }
-    }
-    if current.contains(where: { item in item.stopId == favorite.stopId }) == false {
-      current.append(favorite)
-    }
+  func add(_ favorite: Favorite) {
+    let current = favorites + [favorite]
+    storage.save(current)
+    reload()
+    WidgetCenter.shared.reloadAllTimelines()
+  }
+
+  func add(_ favorite: [Favorite]) {
+    let current = favorites + favorite
     storage.save(current)
     reload()
     WidgetCenter.shared.reloadAllTimelines()

@@ -40,7 +40,7 @@ class VGNStore: ObservableObject {
     }
   }
 
-  static func loadFavorites(favorites: [FavoriteV2]) async throws -> FavoritesDepartures {
+  static func loadFavorites(favorites: [Favorite]) async throws -> FavoritesDepartures {
     let stopIds =
       favorites
       .map { favorite in favorite.stopId }
@@ -65,7 +65,7 @@ class VGNStore: ObservableObject {
     )
   }
 
-  func loadFavorites(favorites: [FavoriteV2]) async {
+  func loadFavorites(favorites: [Favorite]) async {
     do {
       let nextFavorites = try await VGNStore.loadFavorites(favorites: favorites)
       self.favorites = .loaded(nextFavorites)

@@ -7,9 +7,23 @@
 
 import Foundation
 
-struct FavoriteV2: Codable & Hashable {
+struct StoredFavoriteV2: Codable & Hashable {
   var stopId: Int
   var departureIds: Set<String>
+}
+
+struct StoredFavoriteV3: Codable & Hashable {
+  var version: String
+  var stopId: Int
+  var departureId: String
+}
+
+struct Favorite: Codable & Hashable & Identifiable {
+  var stopId: Int
+  var departureId: String
+  var id: String {
+    "\(stopId)-\(departureId)"
+  }
 }
 
 final class FavoritesBaseStore {
@@ -21,17 +35,54 @@ final class FavoritesBaseStore {
     UserDefaults(suiteName: suiteName)!
   }
 
-  func load() throws -> [FavoriteV2] {
+  func load() throws -> [Favorite] {
     guard let data = defaults.data(forKey: key) else { return [] }
-    return try JSONDecoder().decode([FavoriteV2].self, from: data)
+
+    if let storedFavoritesV3 = try? JSONDecoder().decode([StoredFavoriteV3].self, from: data) {
+      return storedFavoritesV3.map { storedFavorite in
+        .init(
+          stopId: storedFavorite.stopId,
+          departureId: storedFavorite.departureId
+        )
+      }
+    }
+
+    if let favoritesV2 = try? JSONDecoder().decode([StoredFavoriteV2].self, from: data) {
+      let migrated: [Favorite] = favoritesV2.flatMap { favorite in
+        favorite.departureIds.map { departureId in
+          .init(
+            stopId: favorite.stopId,
+            departureId: departureId
+          )
+        }
+      }
+
+      save(migrated)
+      print("Migrated FavoriteV2 → FavoriteV3")
+      return migrated
+    }
+
+    return []
   }
 
-  func save(_ favorites: [FavoriteV2]) {
+  func save(_ favorites: [Favorite]) {
     do {
-      let data = try JSONEncoder().encode(favorites)
+      let data = try JSONEncoder().encode(
+        favorites.map { favorite in
+          StoredFavoriteV3(
+            version: "3",
+            stopId: favorite.stopId,
+            departureId: favorite.departureId,
+          )
+        })
       defaults.set(data, forKey: key)
     } catch {
       print("Encoding error:", error)
     }
+  }
+
+  private func migrateV2ToV3() throws {
+
+    print("Unknown favorites format, skipping migration")
   }
 }

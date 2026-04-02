@@ -82,26 +82,14 @@ struct DepartureSelectorList: View {
     .toolbar {
       ToolbarItemGroup(placement: .navigationBarTrailing) {
         Button("Done") {
-          let existingFavoriteStop = favortiesStore.favorites.first(where: { favorite in
-            favorite.stopId == stop.id
-          })
-          if let existingFavoriteStop = existingFavoriteStop {
-
-            favortiesStore.add(
-              FavoriteV2(
+          favortiesStore.add(
+            selectedDepartures.map { selectedDepartureId in
+              Favorite(
                 stopId: stop.id,
-                departureIds: selectedDepartures.union(existingFavoriteStop.departureIds)
+                departureId: selectedDepartureId
               )
-            )
-
-          } else {
-            favortiesStore.add(
-              FavoriteV2(
-                stopId: stop.id,
-                departureIds: selectedDepartures
-              )
-            )
-          }
+            }
+          )
 
           if let showingSheet = showingSheet {
             showingSheet.wrappedValue = false

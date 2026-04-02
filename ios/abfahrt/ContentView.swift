@@ -19,7 +19,6 @@ struct ContentView: View {
     withAnimation {
       for index in offsets {
         favoritesStore.remove(at: offsets)
-
       }
     }
   }
@@ -43,14 +42,20 @@ struct ContentView: View {
           .buttonStyle(.borderedProminent)
         }
       case .loaded(let vgn):
-        let favoriteStops = favoritesStore.favorites.compactMap { favorite in
-          let stop = vgn.getStop(id: favorite.stopId)
+        let favoriteStops = Dictionary(
+          grouping: favoritesStore.favorites
+        ) { favorite in
+          favorite.stopId
+        }.compactMap({ (stopId: Int, favorites: [Favorite]) in
+          let stop = vgn.getStop(id: stopId)
+
           if let stop = stop {
-            return (favorite, stop)
+            return (stop, favorites)
           } else {
             return nil
           }
-        }
+        })
+
         HStack {
           if favoriteStops.isEmpty {
             VStack {
@@ -85,16 +90,20 @@ struct ContentView: View {
               }
             case .loaded(let loadedFavorites):
               List {
-                ForEach(favoriteStops, id: \.1.id) { (favorite, stop) in
-                  let stop = vgn.getStop(id: favorite.stopId)
-                  let departures = loadedFavorites.departuresByStopId[favorite.stopId]
-                  if let stop = stop {
-                    StopListItem(
-                      stop: stop,
-                      favorite: favorite,
-                      departures: departures
-                    )
-                  }
+                ForEach(favoriteStops, id: \.0.id) { (stop, favorites) in
+
+                  let departures = loadedFavorites.departuresByStopId[stop.id]
+
+                  StopListItem(
+                    stop: stop,
+                    favorites: favorites,
+                    departures: departures?.filter { departure in
+                      favorites.first { favorite in
+                        favorite.departureId == departure.id
+                      } != nil
+                    }
+                  )
+
                 }.onDelete(perform: deleteItems)
               }.refreshable {
                 await vgnStore.loadFavorites(
@@ -140,20 +149,15 @@ struct ContentView: View {
 
 struct StopListItem: View {
   let stop: VGN.Stop
-  let favorite: FavoriteV2
+  let favorites: [Favorite]
   let departures: [VGN.Stop.Departure]?
+
   @EnvironmentObject private var vgnStore: VGNStore
 
   var body: some View {
     Section(stop.name) {
-
-      let favoriteDepartures =
-        departures?.filter { departure in
-          return favorite.departureIds.contains(departure.id)
-        }
-
-      if let favoriteDepartures = favoriteDepartures {
-        if favoriteDepartures.isEmpty {
+      if let departures = departures {
+        if departures.isEmpty || departures.isEmpty {
           VStack {
             Text("No Departures in the next hour")
               .font(.caption)
@@ -161,8 +165,8 @@ struct StopListItem: View {
           }
         }
 
-        ForEach(favoriteDepartures, id: \.id) { departureWithTimes in
-          DepartureWithTimes(count: 3, departure: departureWithTimes)
+        ForEach(departures, id: \.id) { departure in
+          DepartureWithTimes(count: 3, departure: departure)
         }
       } else {
         VStack {
@@ -192,9 +196,9 @@ struct ContentViewPreview: View {
 
 #Preview {
   FavoritesBaseStore.shared.save([
-    FavoriteV2(
+    Favorite(
       stopId: 510,
-      departureIds: ["U2-Flughafen"]
+      departureId: "U2-Flughafen"
     )
   ])
 
