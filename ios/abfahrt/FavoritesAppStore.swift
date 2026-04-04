@@ -10,7 +10,6 @@ import WidgetKit
 
 @MainActor
 final class FavoritesAppStore: ObservableObject {
-
   @Published private(set) var favorites: [Favorite] = []
 
   private let storage = FavoritesBaseStore.shared
@@ -41,11 +40,15 @@ final class FavoritesAppStore: ObservableObject {
     var current = favorites
     current.removeAll { favorite in favorite.stopId == id }
     storage.save(current)
+    reload()
+    WidgetCenter.shared.reloadAllTimelines()
   }
 
-  func remove(at offsets: IndexSet) {
+  func remove(ids: [String]) {
     var current = favorites
-    current.remove(atOffsets: offsets)
+    current.removeAll { favorite in
+      ids.contains(where: { id in favorite.id == id })
+    }
     storage.save(current)
     reload()
     WidgetCenter.shared.reloadAllTimelines()

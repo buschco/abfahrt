@@ -7,21 +7,24 @@
 
 import SwiftUI
 
-struct ContentView: View {
+// todos:
+// - FavoriteDeparture should be the main type used also in widget and widget settings
+// - remove vgn all station loading 
 
+struct FavoriteDeparture: Hashable & Identifiable {
+  var favorite: Favorite
+  var departure: VGN.Stop.Departure?
+  var id: String {
+    favorite.id
+  }
+}
+
+struct ContentView: View {
   @State private var searchText = ""
   @State private var visibleSettings = false
   @State private var visibleStationSelector = false
   @EnvironmentObject private var vgnStore: VGNStore
   @EnvironmentObject private var favoritesStore: FavoritesAppStore
-
-  private func deleteItems(offsets: IndexSet) {
-    withAnimation {
-      for index in offsets {
-        favoritesStore.remove(at: offsets)
-      }
-    }
-  }
 
   var body: some View {
     NavigationStack {
@@ -47,6 +50,7 @@ struct ContentView: View {
         ) { favorite in
           favorite.stopId
         }.compactMap({ (stopId: Int, favorites: [Favorite]) in
+
           let stop = vgn.getStop(id: stopId)
 
           if let stop = stop {
@@ -55,7 +59,6 @@ struct ContentView: View {
             return nil
           }
         })
-
         HStack {
           if favoriteStops.isEmpty {
             VStack {
@@ -90,21 +93,25 @@ struct ContentView: View {
               }
             case .loaded(let loadedFavorites):
               List {
-                ForEach(favoriteStops, id: \.0.id) { (stop, favorites) in
-
-                  let departures = loadedFavorites.departuresByStopId[stop.id]
+                ForEach(favoriteStops, id: \.0.id) { stopAndFavorites in
+                  let (stop, favorites) = stopAndFavorites
+                  let departuresForThisStop =
+                    loadedFavorites.departuresByStopId[stop.id]
 
                   StopListItem(
                     stop: stop,
-                    favorites: favorites,
-                    departures: departures?.filter { departure in
-                      favorites.first { favorite in
-                        favorite.departureId == departure.id
-                      } != nil
+                    favoriteDepartures: favorites.map { favorite in
+                      FavoriteDeparture(
+                        favorite: favorite,
+                        departure: departuresForThisStop?.first { departure in
+                          departure.id == favorite.departureId
+                        }
+                      )
                     }
-                  )
 
-                }.onDelete(perform: deleteItems)
+                  )
+                }
+
               }.refreshable {
                 await vgnStore.loadFavorites(
                   favorites: favoritesStore.favorites
@@ -149,37 +156,43 @@ struct ContentView: View {
 
 struct StopListItem: View {
   let stop: VGN.Stop
-  let favorites: [Favorite]
-  let departures: [VGN.Stop.Departure]?
+  let favoriteDepartures: [FavoriteDeparture]
 
+  @EnvironmentObject private var favoritesStore: FavoritesAppStore
   @EnvironmentObject private var vgnStore: VGNStore
 
   var body: some View {
     Section(stop.name) {
-      if let departures = departures {
-        if departures.isEmpty || departures.isEmpty {
+
+      if favoriteDepartures.isEmpty || favoriteDepartures.isEmpty {
+        VStack {
+          Text("No Departures in the next hour")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+      }
+
+      ForEach(favoriteDepartures, id: \.id) { favoriteDeparture in
+        if let departure = favoriteDeparture.departure {
+          DepartureWithTimes(
+            count: 3,
+            departure: departure
+          )
+        } else {
           VStack {
-            Text("No Departures in the next hour")
+            Text("\(favoriteDeparture.id) not here")
               .font(.caption)
               .foregroundStyle(.secondary)
           }
         }
-
-        ForEach(departures, id: \.id) { departure in
-          DepartureWithTimes(count: 3, departure: departure)
+      }.onDelete { offsets in
+        withAnimation {
+          let ids = offsets.map { idx in favoriteDepartures[idx].favorite.id }
+          favoritesStore.remove(ids: ids)
         }
-      } else {
-        VStack {
-          Text("Failed to load departures for this stop")
-          Button("Retry") {
-            //vgnStore.loadDeparturesForStops(stops: [stop])
-          }
-          .buttonStyle(.borderedProminent)
-        }
-
       }
-
     }
+
   }
 }
 
