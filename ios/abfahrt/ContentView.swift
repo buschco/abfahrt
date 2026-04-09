@@ -7,16 +7,20 @@
 
 import SwiftUI
 
-// todos:
-// - FavoriteDeparture should be the main type used also in widget and widget settings
-// - remove vgn all station loading
-
 struct FavoriteDeparture: Hashable & Identifiable {
   var favorite: Favorite
   var departure: VGN.Stop.Departure?
   var id: String {
     favorite.id
   }
+}
+
+struct FavoritesAndStop: Hashable & Identifiable {
+  var id: Int {
+    stop.id
+  }
+  var favorites: [Favorite]
+  var stop: VGN.Stop
 }
 
 struct ContentView: View {
@@ -45,7 +49,8 @@ struct ContentView: View {
           .buttonStyle(.borderedProminent)
         }
       case .loaded(let vgn):
-        let favoriteStops = Dictionary(
+
+        let favoritesAndStopsUnsorted: [FavoritesAndStop] = Dictionary(
           grouping: favoritesStore.favorites
         ) { favorite in
           favorite.stopId
@@ -54,13 +59,22 @@ struct ContentView: View {
           let stop = vgn.getStop(id: stopId)
 
           if let stop = stop {
-            return (stop, favorites)
+            return FavoritesAndStop(
+              favorites: favorites, stop: stop
+            )
           } else {
             return nil
           }
         })
+
+        let favoritesAndStops = favoritesAndStopsUnsorted.sorted { a, b in
+          a.stop.name.localizedCaseInsensitiveCompare(
+            b.stop.name
+          ) == .orderedAscending
+        }
+
         HStack {
-          if favoriteStops.isEmpty {
+          if favoritesAndStops.isEmpty {
             VStack {
               Text("No Favorites")
                 .font(.title3)
@@ -93,8 +107,11 @@ struct ContentView: View {
               }
             case .loaded(let loadedFavorites):
               List {
-                ForEach(favoriteStops, id: \.0.id) { stopAndFavorites in
-                  let (stop, favorites) = stopAndFavorites
+                ForEach(
+                  favoritesAndStops, id: \.id
+                ) { stopAndFavorites in
+                  let stop = stopAndFavorites.stop
+                  let favorites = stopAndFavorites.favorites
                   let departuresForThisStop =
                     loadedFavorites.departuresByStopId[stop.id]
 
@@ -135,7 +152,7 @@ struct ContentView: View {
           ToolbarItemGroup(
             placement: .navigationBarTrailing
           ) {
-            if !favoriteStops.isEmpty {
+            if !favoritesAndStops.isEmpty {
               EditButton()
             }
 
@@ -166,7 +183,7 @@ struct StopListItem: View {
 
       if favoriteDepartures.isEmpty || favoriteDepartures.isEmpty {
         VStack {
-          Text("No Departures in the next hour")
+          Text("no-upcomming-departures")
             .font(.caption)
             .foregroundStyle(.secondary)
         }
@@ -180,7 +197,12 @@ struct StopListItem: View {
           )
         } else {
           VStack {
-            Text("\(favoriteDeparture.id) not here")
+            Text(
+                .departureMissing(
+                    departure:
+                        favoriteDeparture.id
+                )
+              )
               .font(.caption)
               .foregroundStyle(.secondary)
           }
@@ -219,5 +241,5 @@ struct ContentViewPreview: View {
 }
 
 #Preview {
-  return ContentViewPreview()
+  return ContentViewPreview().environment(\.locale, .init(identifier: "de"))
 }

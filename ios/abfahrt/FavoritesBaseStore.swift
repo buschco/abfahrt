@@ -80,9 +80,4 @@ final class FavoritesBaseStore {
       print("Encoding error:", error)
     }
   }
-
-  private func migrateV2ToV3() throws {
-
-    print("Unknown favorites format, skipping migration")
-  }
 }

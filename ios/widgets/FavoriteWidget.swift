@@ -137,12 +137,16 @@ struct FavoriteWidgetRefreshIntent: AppIntent {
   }
 }
 
+enum Errorable<Data> {
+  case loaded(Data)
+  case failed(WidgetError)
+}
+
 struct FavoriteWidgetProvider: AppIntentTimelineProvider {
   struct Entry: TimelineEntry {
-    let error: WidgetError?
     let date: Date
     let configuration: FavoriteWidgetConfigurationIntent
-    let data: Data?
+    let data: Errorable<Data>
 
     struct DepartureAndTime: Hashable, Codable, Identifiable {
 
@@ -173,13 +177,14 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
         }
       )
       return .init(
-        error: nil,
         date: Date(),
         configuration: FavoriteWidgetConfigurationIntent(),
-        data: .init(
-          stop: stop,
-          departureAndTimes: departureAndTimes,
-          singleDeparture: singleDeparture
+        data: .loaded(
+          .init(
+            stop: stop,
+            departureAndTimes: departureAndTimes,
+            singleDeparture: singleDeparture
+          )
         ),
 
       )
@@ -260,12 +265,9 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
       return Timeline(
         entries: [
           .init(
-            error: .stopNotFound(
-              "stop with id \(stopId) was not found"
-            ),
             date: Date(),
             configuration: configuration,
-            data: nil
+            data: .failed(.stopNotFound("stop with id \(stopId) was not found"))
           )
         ], policy: .never)
     }
@@ -293,20 +295,20 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
           }
 
           return .init(
-            error: nil,
             date: date,
             configuration: configuration,
-            data: .init(
-              stop: stop,
-              departureAndTimes: mixedDepartureTimes.compactMap { anotherTime in
-                if anotherTime.time.time <= date {
-                  return nil
-                }
-                return anotherTime
-              },
-              singleDeparture: singleDeparture
+            data: .loaded(
+              .init(
+                stop: stop,
+                departureAndTimes: mixedDepartureTimes.compactMap { anotherTime in
+                  if anotherTime.time.time <= date {
+                    return nil
+                  }
+                  return anotherTime
+                },
+                singleDeparture: singleDeparture
+              )
             )
-
           )
         },
       policy: .atEnd)
@@ -319,7 +321,8 @@ struct FavoriteWidgetEntryView: View {
   var body: some View {
     VStack(alignment: .leading) {
 
-      if let data = entry.data {
+      switch entry.data {
+      case .loaded(let data):
         if let singleDeparture = data.singleDeparture {
           Single(
             singleDeparture: singleDeparture,
@@ -334,8 +337,13 @@ struct FavoriteWidgetEntryView: View {
             date: entry.date
           )
         }
-      } else {
-        Text("empty")
+      case .failed(let error):
+          switch error {
+          case .stopNotFound(let message):
+              Text(message)
+          case .unknown(let error):
+              Text(error.localizedDescription)
+          }
       }
     }.stretch()
   }
@@ -479,4 +487,13 @@ struct FavoriteWidget: Widget {
   FavoriteWidgetProvider.Entry.smapleEntry(
     [.sampleDeparture(), .sampleDeparture(.u3)]
   )
+}
+
+#Preview(as: .systemSmall) {
+  FavoriteWidget()
+} timeline: {
+  FavoriteWidgetProvider.Entry.init(
+    date: Date(), configuration: .init(), data: .failed(.stopNotFound("Stop with id 123 not found"))
+  )
+
 }

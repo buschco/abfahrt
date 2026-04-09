@@ -12,6 +12,8 @@
 		3B07B7C02ECA70C300702EDD /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3B07B7BF2ECA70C300702EDD /* WidgetKit.framework */; };
 		3B07B7C22ECA70C300702EDD /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3B07B7C12ECA70C300702EDD /* SwiftUI.framework */; };
 		3B07B7D32ECA70C400702EDD /* widgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3B07B7BD2ECA70C300702EDD /* widgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		3B99C3862F88315500522584 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3B99C3852F88315500522584 /* Localizable.xcstrings */; };
+		3B99C3872F88315500522584 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3B99C3852F88315500522584 /* Localizable.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -61,6 +63,7 @@
 		3B78BB152D3D8CC200B92ABA /* abfahrt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = abfahrt.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B78BB292D3D8CC300B92ABA /* abfahrtTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = abfahrtTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B78BB332D3D8CC300B92ABA /* abfahrtUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = abfahrtUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		3B99C3852F88315500522584 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -167,6 +170,7 @@
 		3B78BB0C2D3D8CC200B92ABA = {
 			isa = PBXGroup;
 			children = (
+				3B99C3852F88315500522584 /* Localizable.xcstrings */,
 				3B4CD9B22EF86EAF0044DBAE /* widgetsExtension.entitlements */,
 				3B78BB172D3D8CC200B92ABA /* abfahrt */,
 				3B78BB2C2D3D8CC300B92ABA /* abfahrtTests */,
@@ -311,11 +315,12 @@
 				};
 			};
 			buildConfigurationList = 3B78BB102D3D8CC200B92ABA /* Build configuration list for PBXProject "abfahrt" */;
-			developmentRegion = en;
+			developmentRegion = de;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
+				de,
 			);
 			mainGroup = 3B78BB0C2D3D8CC200B92ABA;
 			minimizedProjectReferenceProxies = 1;
@@ -338,6 +343,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3B0066C32F77D3D700854554 /* all-stops in Resources */,
+				3B99C3862F88315500522584 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -345,6 +351,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3B99C3872F88315500522584 /* Localizable.xcstrings in Resources */,
 				3B0066C22F77D3D700854554 /* all-stops in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -645,6 +652,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
@@ -701,6 +709,7 @@
 				MTL_FAST_MATH = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
 			name = Release;
 		};

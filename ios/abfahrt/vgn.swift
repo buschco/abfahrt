@@ -109,6 +109,46 @@ struct VGN: Hashable, Codable {
           return .init(red: 214 / 255, green: 48 / 255, blue: 35 / 255)
         }
 
+        if name.starts(with: "S") {
+          return .init(red: 125 / 255, green: 159 / 255, blue: 105 / 255)
+        }
+
+        if name.starts(with: "R") {
+          return .init(red: 62 / 255, green: 165 / 255, blue: 134 / 255)
+        }
+
+        if name.starts(with: "R") {
+          return .init(red: 62 / 255, green: 165 / 255, blue: 134 / 255)
+        }
+
+        if name == "4" {
+          return .init(red: 231 / 255, green: 139 / 255, blue: 144 / 255)
+        }
+
+        if name == "5" {
+          return .init(red: 142 / 255, green: 82 / 255, blue: 146 / 255)
+        }
+
+        if name == "6" {
+          return .init(red: 252 / 255, green: 212 / 255, blue: 69 / 255)
+        }
+
+        if name == "7" {
+          return .init(red: 165 / 255, green: 174 / 255, blue: 213 / 255)
+        }
+
+        if name == "8" {
+          return .init(red: 58 / 255, green: 175 / 255, blue: 230 / 255)
+        }
+
+        if name == "10" {
+          return .init(red: 191 / 255, green: 90 / 255, blue: 131 / 255)
+        }
+
+        if name == "11" {
+          return .init(red: 235 / 255, green: 152 / 255, blue: 79 / 255)
+        }
+
         return .red
       }
 
@@ -189,7 +229,6 @@ struct VGN: Hashable, Codable {
         case .Outbound: return "Auswärts"
         case .Unknown: return "Richtung"
         }
-
       }
     }
 

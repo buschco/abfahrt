@@ -10,27 +10,22 @@ import SwiftUI
 struct DepartureWithTimes: View {
   let count: Int
   let departure: VGN.Stop.Departure
-  let relative: Bool?
-
-  init(
-    count: Int,
-    departure: VGN.Stop.Departure,
-    relative: Bool? = true
-  ) {
-    self.count = count
-    self.departure = departure
-    self.relative = relative
-  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
 
       VStack(alignment: .leading) {
         HStack {
-          Image(systemName: departure.product.toSFSymbol())
           Text(departure.name)
+            .bold()
+            .foregroundColor(.white)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .background(departure.color())
+            .cornerRadius(5)
+          Text("to \(departure.formatDirections())").font(.callout).foregroundStyle(.secondary)
         }
-        Text("to \(departure.formatDirections())").font(.callout).foregroundStyle(.secondary)
+
       }
 
       VStack(alignment: .leading, spacing: 2) {
@@ -43,11 +38,7 @@ struct DepartureWithTimes: View {
               " (\(time.direction))"
             } else { "" }
           HStack(spacing: 3) {
-            if relative == true {
-              Text("in \(time.time, style: .relative)\(directionInfo)")
-            } else {
-              Text("\(time.time.formatted(date: .omitted, time: .shortened))\(directionInfo)")
-            }
+            Text("in \(time.time, style: .relative)\(directionInfo)")
           }
         }
       }
@@ -60,16 +51,6 @@ struct DepartureWithTimes: View {
     DepartureWithTimes(
       count: 3,
       departure: .sampleDeparture()
-    )
-  }.padding(103)
-}
-
-#Preview {
-  HStack {
-    DepartureWithTimes(
-      count: 3,
-      departure: .sampleDeparture(),
-      relative: false
     )
   }.padding(103)
 }

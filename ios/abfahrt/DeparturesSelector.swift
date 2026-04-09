@@ -27,7 +27,7 @@ enum ProductFilter: String, CaseIterable, Hashable, Codable, Identifiable {
 struct DepartureSelectorList: View {
   let stop: VGN.Stop
   @State private var searchText = ""
-  @State private var departures: [VGN.Stop.Departure] = []
+  @State private var departures: Loadable<[VGN.Stop.Departure]> = .loading
   @State private var selectedDepartures = Set<String>()
   @State private var productFilter: ProductFilter = .All
   @Environment(\.showingSheet) var showingSheet
@@ -35,19 +35,6 @@ struct DepartureSelectorList: View {
   @EnvironmentObject private var favortiesStore: FavoritesAppStore
 
   var body: some View {
-    let departuresByProductFilter = Dictionary(
-      grouping: departures,
-      by: {
-        departure in
-        return ProductFilter.fromProduct(product: departure.product)
-      }
-    )
-
-    let usedDeparturesList =
-      if productFilter == .All {
-        departures
-      } else { departuresByProductFilter[productFilter] ?? [] }
-
     VStack(alignment: .center, spacing: 6) {
       Picker("Filter for Product", selection: $productFilter) {
         ForEach(
@@ -62,20 +49,62 @@ struct DepartureSelectorList: View {
       .pickerStyle(.segmented)
       .padding()
 
-      List(
-        usedDeparturesList.filter { departure in
-          if searchText.isEmpty { return true }
+      switch departures {
+      case .loading:
+        Spacer()
+        ProgressView("Loading Trips…")
+          .task {
+            do {
+              let nextDepartures = try await stop.loadDepartures()
+              departures = .loaded(nextDepartures)
+            } catch {
+              departures = .failed(.unknown(error))
+            }
+          }
+        Spacer()
+      case .loaded(let departures):
+        let departuresByProductFilter = Dictionary(
+          grouping: departures,
+          by: {
+            departure in
+            return ProductFilter.fromProduct(
+              product: departure.product
+            )
+          }
+        )
+        let usedDeparturesList =
+          if productFilter == .All {
+            departures
+          } else { departuresByProductFilter[productFilter] ?? [] }
 
-          return departure.name.lowercased()
-            .contains(searchText.lowercased())
-            || departure.product.rawValue.lowercased()
+        List(
+          usedDeparturesList.filter { departure in
+            if searchText.isEmpty { return true }
+
+            return departure.name.lowercased()
               .contains(searchText.lowercased())
-        },
-        id: \.id,
-        selection: $selectedDepartures
-      ) { departure in
-        DepartureWithTimes(count: 3, departure: departure)
+              || departure.product.rawValue.lowercased()
+                .contains(searchText.lowercased())
+          },
+          id: \.id,
+          selection: $selectedDepartures
+        ) { departure in
+          DepartureWithTimes(count: 3, departure: departure)
+        }
+
+      case .failed(let error):
+        VStack {
+          Text("Failed to load trips")
+          Text(error.localizedDescription)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+          Button("Retry") {
+            departures = .loading
+          }
+          .buttonStyle(.borderedProminent)
+        }
       }
+
     }
     .searchable(text: $searchText)
     .navigationTitle("Select Trips")
@@ -103,15 +132,6 @@ struct DepartureSelectorList: View {
     #if os(iOS)
       .environment(\.editMode, .constant(.active))
     #endif
-    .onAppear {
-      Task {
-        do {
-          departures = try await stop.loadDepartures()
-        } catch {
-          fatalError(error.localizedDescription)
-        }
-      }
-    }
   }
 }
 

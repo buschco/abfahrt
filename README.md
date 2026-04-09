@@ -7,7 +7,6 @@
 - location
 - translation
 - sort order home view
-- redesign home view
 
 ### Post 1.0
 
