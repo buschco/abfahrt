@@ -162,14 +162,14 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
     static func smapleEntry(
       _ departures: [VGN.Stop.Departure]
     ) -> Entry {
-        let stop = VGN.Stop.sampleStop()
+      let stop = VGN.Stop.sampleStop()
       let (departureAndTimes, singleDeparture) = mergeDepartures(
         departures: departures,
         favorites: departures.map { departure in
-            Favorite(
-                stopId: stop.id,
-                departureId: departure.id
-            )
+          Favorite(
+            stopId: stop.id,
+            departureId: departure.id
+          )
         }
       )
       return .init(
