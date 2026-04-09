@@ -7,6 +7,7 @@
 
 import CoreLocation
 import Foundation
+import SwiftUI
 import WidgetKit
 
 let urlSession: URLSession = .shared
@@ -96,6 +97,21 @@ struct VGN: Hashable, Codable {
       let times: [DepartureTime]
       let product: Product
 
+      func color() -> Color {
+        if name == "U3" {
+          return .init(red: 80 / 255, green: 179 / 255, blue: 168 / 255)
+        }
+        if name == "U1" {
+          return .init(red: 22 / 255, green: 93 / 255, blue: 154 / 255)
+        }
+
+        if name == "U2" {
+          return .init(red: 214 / 255, green: 48 / 255, blue: 35 / 255)
+        }
+
+        return .red
+      }
+
       func getShouldDisplayDirectionInTimes(_ count: Int) -> Bool {
         let uniqeDirections = Array(
           Set(
@@ -113,18 +129,37 @@ struct VGN: Hashable, Codable {
           )
         )
         return uniqeDirections.joined(separator: "/")
+      }
+
+      enum SampleDepartureType {
+        case u3
 
       }
 
       static func sampleDeparture() -> Departure {
         return .init(
-          id: "sample",
+          id: "u2-outbound",
           name: "U2",
           directionType: .Outbound,
           times: [
             .init(time: Date.now + 75, direction: "Flughafen", delayInMinutes: nil),
             .init(time: Date.now + 5000, direction: "Ziegelstein", delayInMinutes: nil),
             .init(time: Date.now + 10000, direction: "Flughafen", delayInMinutes: nil),
+          ],
+          product: .Subway
+
+        )
+      }
+
+      static func sampleDeparture(_ type: SampleDepartureType) -> Departure {
+        return .init(
+          id: "u3-outbound",
+          name: "U3",
+          directionType: .Outbound,
+          times: [
+            .init(time: Date.now + 3000, direction: "Nordwestring", delayInMinutes: nil),
+            .init(time: Date.now + 8000, direction: "Nordwestring", delayInMinutes: nil),
+            .init(time: Date.now + 14000, direction: "Nordwestring", delayInMinutes: nil),
           ],
           product: .Subway
 

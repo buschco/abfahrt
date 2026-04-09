@@ -32,7 +32,7 @@ struct FavoriteWidgetConfigurationIntent:
     optionsProvider:
       FavoriteWidgetDynamicOptionsProviders.Station(),
   )
-  var stopId: FavoriteStopEntity?
+  var stop: FavoriteStopEntity?
 
   // @Parameter(title: "Departure", default: nil)
   // var departureId: String?
@@ -100,9 +100,10 @@ struct FavoriteStopQuery: EntityQuery {
 }
 
 struct FavoriteStopEntity: AppEntity {
-  static var typeDisplayRepresentation = TypeDisplayRepresentation(
-    name: "FavoriteStop"
-  )
+  static var typeDisplayRepresentation =
+    TypeDisplayRepresentation(
+      name: "FavoriteStop"
+    )
 
   var id: Int
   var name: String
@@ -140,41 +141,72 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
     let configuration: FavoriteWidgetConfigurationIntent
     let data: Data?
 
-    struct Data {
-      let favorite: Favorite
-      let stop: VGN.Stop
-      let times: [VGN.Stop.DepartureTime]
+    struct DepartureAndTime: Hashable, Codable, Identifiable {
+
+      var id: String {
+        self.time.time.ISO8601Format()
+      }
       let departure: VGN.Stop.Departure
+      let time: VGN.Stop.DepartureTime
     }
 
-    static func smapleEntry() -> Entry {
-      let sampleDeparture = VGN.Stop.Departure.sampleDeparture()
+    struct Data {
+      let stop: VGN.Stop
+      let departureAndTimes: [DepartureAndTime]
+      let singleDeparture: VGN.Stop.Departure?
+    }
 
+    static func smapleEntry(
+      _ departures: [VGN.Stop.Departure]
+    ) -> Entry {
+      let (departureAndTimes, singleDeparture) = mergeDepartures(
+        departures: departures
+      )
       return .init(
         error: nil,
         date: Date(),
         configuration: FavoriteWidgetConfigurationIntent(),
         data: .init(
-          favorite: .init(
-            stopId: 510, departureId: "U2 - Flughafen"
-          ),
           stop: .sampleStop(),
-          times: sampleDeparture.times,
-          departure: sampleDeparture
-        )
-      )
+          departureAndTimes: departureAndTimes,
+          singleDeparture: singleDeparture
+        ),
 
+      )
     }
   }
 
   func placeholder(in context: Context) -> Entry {
-    return .smapleEntry()
+    return .smapleEntry([.sampleDeparture()])
   }
 
   func snapshot(
     for configuration: FavoriteWidgetConfigurationIntent, in context: Context
   ) async -> Entry {
-    return .smapleEntry()
+    return .smapleEntry([.sampleDeparture()])
+  }
+
+  static func mergeDepartures(departures: [VGN.Stop.Departure]) -> (
+    [Entry.DepartureAndTime], VGN.Stop.Departure?
+  ) {
+    var seen = Set<String>()
+
+    let sorted =
+      departures
+      .flatMap { departure in
+        seen.insert(departure.id)
+        return departure.times.map { time in
+          Entry.DepartureAndTime(
+            departure: departure,
+            time: time
+          )
+        }
+      }.sorted { a, b in
+        a.time.time < b.time.time
+      }
+
+    let singleDeparture = seen.count == 1 ? departures.first : nil
+    return (sorted, singleDeparture)
   }
 
   func timeline(
@@ -184,24 +216,33 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
     let vgn = try! await VGN.loadStations(noCache: false)
     let favorites = (try? FavoritesBaseStore.shared.load()) ?? []
 
-    let firstFavorite = favorites.first
+    let stopId =
+      configuration.stop?.id ?? favorites.first?.stopId
 
-    guard let firstFavorite = firstFavorite else {
+    guard let stopId = stopId else {
+      return Timeline(entries: [], policy: .atEnd)
+    }
+    let favoritesWithWantedStopId =
+      favorites.filter { favorite in
+        favorite.stopId == stopId
+      }
+
+    guard favoritesWithWantedStopId.isEmpty else {
       return Timeline(entries: [], policy: .atEnd)
     }
 
     let departuresByStopId = await VGN.loadDeparturesForStops(
-      stopIds: [firstFavorite.stopId]
+      stopIds: [stopId]
     )
 
-    let stop = vgn.getStop(id: firstFavorite.stopId)
+    let stop = vgn.getStop(id: stopId)
 
     guard let stop = stop else {
       return Timeline(
         entries: [
           .init(
             error: .stopNotFound(
-              "stop with id \(firstFavorite.stopId) was not found"
+              "stop with id \(stopId) was not found"
             ),
             date: Date(),
             configuration: configuration,
@@ -210,45 +251,44 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
         ], policy: .never)
     }
 
-    let departures = departuresByStopId[firstFavorite.stopId]
+    let departures = departuresByStopId[stopId]
 
     guard let departures = departures else {
       return Timeline(entries: [], policy: .atEnd)
     }
 
-    let departure = departures.first { departure in
-      firstFavorite.departureId == departure.id
-    }
-
-    guard let departure = departure else {
-      return Timeline(entries: [], policy: .atEnd)
-    }
+    let (mixedDepartureTimes, singleDeparture) = FavoriteWidgetProvider.mergeDepartures(
+      departures: departures
+    )
 
     return Timeline(
-      entries: departure.times.enumerated().compactMap { index, time in
-        var date = Date()
+      entries:
+        mixedDepartureTimes
+        .enumerated()
+        .compactMap { index, departureAndTime in
+          var date = Date()
 
-        if index > 0 {
-          date = departure.times[index - 1].time
-        }
+          if index > 0 {
+            date = mixedDepartureTimes[index - 1].time.time
+          }
 
-        return .init(
-          error: nil,
-          date: date,
-          configuration: configuration,
-          data: .init(
-            favorite: firstFavorite,
-            stop: stop,
-            times: departure.times.compactMap { anotherTime in
-              if anotherTime.time <= date {
-                return nil
-              }
-              return anotherTime
-            },
-            departure: departure
+          return .init(
+            error: nil,
+            date: date,
+            configuration: configuration,
+            data: .init(
+              stop: stop,
+              departureAndTimes: mixedDepartureTimes.compactMap { anotherTime in
+                if anotherTime.time.time <= date {
+                  return nil
+                }
+                return anotherTime
+              },
+              singleDeparture: singleDeparture
+            )
+
           )
-        )
-      },
+        },
       policy: .atEnd)
   }
 }
@@ -260,54 +300,133 @@ struct FavoriteWidgetEntryView: View {
     VStack(alignment: .leading) {
 
       if let data = entry.data {
-        HStack {
-          Text(data.departure.name)
-            .bold()
-            .foregroundColor(.white)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(Color.red)
-            .cornerRadius(5)
-          Text(data.stop.name)
-            .font(.footnote)
-            .lineLimit(2)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        Spacer()
-        VStack(alignment: .leading, spacing: 2) {
-          VStack(alignment: .leading, spacing: 2) {
-            ForEach(data.times.prefix(2)) { time in
-
-              VStack(alignment: .leading) {
-                HStack(spacing: 3) {
-                  Text("in \(time.time, style: .relative)")
-                    .font(.footnote)
-                }
-                Text("to \(time.direction)")
-                  .foregroundStyle(.secondary).font(.caption)
-              }
-            }
-          }
-        }
-
-        Spacer()
-        HStack {
-          Text("last refresh: \(entry.date.formatted(date: .omitted, time: .shortened))").font(
-            .caption2
-          ).foregroundStyle(.secondary)
-          Spacer()
-          Button(
-            intent: FavoriteWidgetRefreshIntent()
-          ) {
-            Image(
-              systemName: "arrow.trianglehead.2.clockwise"
-            )
-          }.controlSize(.mini)
+        if let singleDeparture = data.singleDeparture {
+          Single(
+            singleDeparture: singleDeparture,
+            departureAndTimes: data.departureAndTimes,
+            stop: data.stop,
+            date: entry.date
+          )
+        } else {
+          Multi(
+            departureAndTimes: data.departureAndTimes,
+            stop: data.stop,
+            date: entry.date
+          )
         }
       } else {
         Text("empty")
       }
     }.stretch()
+  }
+}
+
+struct Single: View {
+  let singleDeparture: VGN.Stop.Departure
+  let departureAndTimes: [FavoriteWidgetProvider.Entry.DepartureAndTime]
+  let stop: VGN.Stop
+  let date: Date
+
+  var body: some View {
+    HStack {
+      Text(singleDeparture.name)
+        .bold()
+        .foregroundColor(.white)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 2)
+        .background(singleDeparture.color())
+        .cornerRadius(5)
+      Text(stop.name)
+        .font(.footnote)
+        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    Spacer()
+    VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: 2) {
+        ForEach(departureAndTimes.prefix(2)) { time in
+
+          VStack(alignment: .leading) {
+            HStack(spacing: 3) {
+              Text("in \(time.time.time, style: .relative)")
+                .font(.footnote)
+            }
+            Text("to \(time.time.direction)")
+              .foregroundStyle(.secondary).font(.caption)
+          }
+        }
+      }
+    }
+
+    Spacer()
+    HStack {
+      Text("last refresh: \(date.formatted(date: .omitted, time: .shortened))").font(
+        .caption2
+      ).foregroundStyle(.secondary)
+      Spacer()
+      Button(
+        intent: FavoriteWidgetRefreshIntent()
+      ) {
+        Image(
+          systemName: "arrow.trianglehead.2.clockwise"
+        )
+      }.controlSize(.mini)
+    }
+  }
+}
+
+struct Multi: View {
+  let departureAndTimes: [FavoriteWidgetProvider.Entry.DepartureAndTime]
+  let stop: VGN.Stop
+  let date: Date
+
+  var body: some View {
+    HStack {
+      Text(stop.name)
+        .font(.footnote)
+        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    Spacer()
+
+    VStack(alignment: .leading, spacing: 2) {
+      ForEach(departureAndTimes.prefix(2)) { time in
+        VStack(alignment: .leading, spacing: 1) {
+          HStack(alignment: .center, spacing: 5) {
+            Text(time.departure.name)
+              .bold()
+              .font(.caption)
+              .foregroundColor(.white)
+              .padding(.horizontal, 3)
+              .padding(.vertical, 1)
+              .background(
+                time.departure.color()
+              )
+              .cornerRadius(5)
+            Text("in \(time.time.time, style: .relative)")
+              .font(.footnote)
+          }
+          Text("to \(time.time.direction)")
+            .foregroundStyle(.secondary).font(.caption)
+
+        }
+      }
+    }
+
+    Spacer()
+    HStack {
+      Text("last refresh: \(date.formatted(date: .omitted, time: .shortened))").font(
+        .caption2
+      ).foregroundStyle(.secondary)
+      Spacer()
+      Button(
+        intent: FavoriteWidgetRefreshIntent()
+      ) {
+        Image(
+          systemName: "arrow.trianglehead.2.clockwise"
+        )
+      }.controlSize(.mini)
+    }
   }
 }
 
@@ -331,5 +450,13 @@ struct FavoriteWidget: Widget {
 #Preview(as: .systemSmall) {
   FavoriteWidget()
 } timeline: {
-  FavoriteWidgetProvider.Entry.smapleEntry()
+  FavoriteWidgetProvider.Entry.smapleEntry([.sampleDeparture()])
+}
+
+#Preview(as: .systemSmall) {
+  FavoriteWidget()
+} timeline: {
+  FavoriteWidgetProvider.Entry.smapleEntry(
+    [.sampleDeparture(), .sampleDeparture(.u3)]
+  )
 }

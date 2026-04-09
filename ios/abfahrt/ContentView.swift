@@ -9,7 +9,7 @@ import SwiftUI
 
 // todos:
 // - FavoriteDeparture should be the main type used also in widget and widget settings
-// - remove vgn all station loading 
+// - remove vgn all station loading
 
 struct FavoriteDeparture: Hashable & Identifiable {
   var favorite: Favorite
