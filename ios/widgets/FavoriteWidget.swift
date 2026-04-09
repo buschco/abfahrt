@@ -162,15 +162,22 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
     static func smapleEntry(
       _ departures: [VGN.Stop.Departure]
     ) -> Entry {
+        let stop = VGN.Stop.sampleStop()
       let (departureAndTimes, singleDeparture) = mergeDepartures(
-        departures: departures
+        departures: departures,
+        favorites: departures.map { departure in
+            Favorite(
+                stopId: stop.id,
+                departureId: departure.id
+            )
+        }
       )
       return .init(
         error: nil,
         date: Date(),
         configuration: FavoriteWidgetConfigurationIntent(),
         data: .init(
-          stop: .sampleStop(),
+          stop: stop,
           departureAndTimes: departureAndTimes,
           singleDeparture: singleDeparture
         ),
@@ -189,13 +196,21 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
     return .smapleEntry([.sampleDeparture()])
   }
 
-  static func mergeDepartures(departures: [VGN.Stop.Departure]) -> (
+  static func mergeDepartures(
+    departures: [VGN.Stop.Departure],
+    favorites: [Favorite]
+  ) -> (
     [Entry.DepartureAndTime], VGN.Stop.Departure?
   ) {
     var seen = Set<String>()
 
     let sorted =
       departures
+      .filter { departure in
+        favorites.contains(where: { favorite in
+          favorite.departureId == departure.id
+        })
+      }
       .flatMap { departure in
         seen.insert(departure.id)
         return departure.times.map { time in
@@ -262,7 +277,8 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
     }
 
     let (mixedDepartureTimes, singleDeparture) = FavoriteWidgetProvider.mergeDepartures(
-      departures: departures
+      departures: departures,
+      favorites: favorites
     )
 
     return Timeline(
