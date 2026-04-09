@@ -24,8 +24,8 @@ struct FavoriteWidgetConfigurationIntent:
     "This is an example widget."
   }
 
-  @Parameter(title: "Use Location", default: true)
-  var location: Bool
+  //  @Parameter(title: "Use Location", default: true)
+  //  var location: Bool
 
   @Parameter(
     title: "Station",
@@ -33,9 +33,6 @@ struct FavoriteWidgetConfigurationIntent:
       FavoriteWidgetDynamicOptionsProviders.Station(),
   )
   var stop: FavoriteStopEntity?
-
-  // @Parameter(title: "Departure", default: nil)
-  // var departureId: String?
 }
 
 struct FavoriteStopQuery: EntityQuery {
@@ -68,6 +65,7 @@ struct FavoriteStopQuery: EntityQuery {
     else {
       return []
     }
+    var seen = Set<Int>()
 
     return favorites.compactMap { favorite in
       let stop = vgn.getStop(id: favorite.stopId)
@@ -75,6 +73,11 @@ struct FavoriteStopQuery: EntityQuery {
       guard let stop = stop else {
         return nil
       }
+
+      if seen.contains(stop.id) {
+        return nil
+      }
+      seen.insert(stop.id)
 
       return .init(
         id: stop.id,
@@ -222,12 +225,13 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
     guard let stopId = stopId else {
       return Timeline(entries: [], policy: .atEnd)
     }
+
     let favoritesWithWantedStopId =
       favorites.filter { favorite in
         favorite.stopId == stopId
       }
 
-    guard favoritesWithWantedStopId.isEmpty else {
+    guard !favoritesWithWantedStopId.isEmpty else {
       return Timeline(entries: [], policy: .atEnd)
     }
 
