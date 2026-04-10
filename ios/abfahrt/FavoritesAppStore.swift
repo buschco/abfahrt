@@ -17,12 +17,12 @@ final class FavoritesAppStore: ObservableObject {
   init() {
     reload()
   }
-    
-    func reset() {
-        storage.save([])
-        reload()
-        WidgetCenter.shared.reloadAllTimelines()
-    }
+
+  func reset() {
+    storage.save([])
+    reload()
+    WidgetCenter.shared.reloadAllTimelines()
+  }
 
   func reload() {
     favorites = (try? storage.load()) ?? []

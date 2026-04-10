@@ -59,7 +59,6 @@ struct DiskCache {
     let localUrl = Bundle.main.url(forResource: key, withExtension: nil)
 
     if willUseStored {
-
       let tempData: T? =
         if let tempUrl = tempUrl {
           loadFromDisk(tempUrl, as: T.self)
@@ -67,6 +66,7 @@ struct DiskCache {
       if let data = tempData {
         print("[cache] \(key) returning stored cached result")
         Task {
+          print("[cache] \(key) fetching fresh async")
           try? await loadFromRemote(
             key: key,
             as: T.self,
@@ -84,6 +84,7 @@ struct DiskCache {
       if let data = localData {
         print("[cache] \(key) returning stored local result")
         Task {
+          print("[cache] \(key) fetching fresh async")
           try? await loadFromRemote(
             key: key,
             as: T.self,
@@ -105,6 +106,66 @@ struct DiskCache {
       willStore: willStore,
       loadRemote: loadRemote
     )
+  }
+
+  static func loadFast<T: Codable & Hashable>(
+    key: String,
+    _ loadRemote: @escaping () async throws -> T
+  ) -> T? {
+
+    let willStore = true
+
+    print("[cache] load fast \(key)")
+    let tempUrl = try? FileManager.default.url(
+      for: .cachesDirectory,
+      in: .userDomainMask,
+      appropriateFor: nil,
+      create: false
+    )
+    .appendingPathComponent(key)
+    let localUrl = Bundle.main.url(forResource: key, withExtension: nil)
+
+    let tempData: T? =
+      if let tempUrl = tempUrl {
+        loadFromDisk(tempUrl, as: T.self)
+      } else { nil }
+
+    if let data = tempData {
+      print("[cache] \(key) returning stored cached result")
+      Task {
+        print("[cache] \(key) fetching fresh async")
+        try? await loadFromRemote(
+          key: key,
+          as: T.self,
+          to: tempUrl,
+          willStore: willStore,
+          loadRemote: loadRemote
+        )
+      }
+      return data
+    }
+
+    let localData: T? =
+      if let localUrl = localUrl {
+        loadFromDisk(localUrl, as: T.self)
+      } else { nil }
+
+    if let data = localData {
+      print("[cache] \(key) returning stored local result")
+      Task {
+        print("[cache] \(key) fetching fresh async")
+        try? await loadFromRemote(
+          key: key,
+          as: T.self,
+          to: tempUrl,
+          willStore: willStore,
+          loadRemote: loadRemote
+        )
+      }
+      return data
+    }
+    return nil
+
   }
 
   private static func loadFromRemote<T: Codable & Hashable>(

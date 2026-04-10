@@ -139,13 +139,7 @@ struct DepartureSelectorPreview: View {
   @StateObject private var vgnStore = VGNStore()
 
   var body: some View {
-    WithDataPreview(state: $vgnStore.vgn) { vgn in
-      DepartureSelectorList(stop: vgn.stops.first!)
-
-    }
-    .task {
-      await vgnStore.loadAllStops(noCache: false)
-    }
+    DepartureSelectorList(stop: vgnStore.vgn.stops.first!)
   }
 }
 

@@ -39,7 +39,7 @@ struct FavoriteStopQuery: EntityQuery {
   func entities(
     for identifiers: [Int]
   ) async throws -> [FavoriteStopEntity] {
-    let vgn = try! await VGN.loadStations(noCache: false)
+    let vgn = VGN()
 
     return identifiers.compactMap { stopId in
       let stop = vgn.getStop(id: stopId)
@@ -57,7 +57,7 @@ struct FavoriteStopQuery: EntityQuery {
 
   func suggestedEntities() async throws -> [FavoriteStopEntity] {
     let favorites = try? FavoritesBaseStore.shared.load()
-    let vgn = try! await VGN.loadStations(noCache: false)
+    let vgn = VGN()
 
     guard
       let favorites = favorites,
@@ -89,7 +89,7 @@ struct FavoriteStopQuery: EntityQuery {
   func entities(
     matching query: String
   ) async throws -> [FavoriteStopEntity] {
-    let vgn = try! await VGN.loadStations(noCache: false)
+    let vgn = VGN()
     return vgn.stops.compactMap { stop in
       if stop.name.lowercased().contains(query) {
         return .init(
@@ -215,10 +215,15 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
         favorites.contains(where: { favorite in
           favorite.departureId == departure.id
         })
+      }.filter { departure in
+        if seen.contains(departure.id) {
+          return false
+        }
+        seen.insert(departure.id)
+        return true
       }
       .flatMap { departure in
-        seen.insert(departure.id)
-        return departure.times.map { time in
+        departure.times.map { time in
           Entry.DepartureAndTime(
             departure: departure,
             time: time
@@ -236,7 +241,6 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
     for configuration: FavoriteWidgetConfigurationIntent,
     in context: Context
   ) async -> Timeline<Entry> {
-    let vgn = try! await VGN.loadStations(noCache: false)
     let favorites = (try? FavoritesBaseStore.shared.load()) ?? []
 
     let stopId =
@@ -255,10 +259,12 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
       return Timeline(entries: [], policy: .atEnd)
     }
 
-    let departuresByStopId = await VGN.loadDeparturesForStops(
-      stopIds: [stopId]
-    )
+    let departuresByStopId =
+      await VGN.loadDeparturesForStops(
+        stopIds: [stopId]
+      )
 
+    let vgn = VGN()
     let stop = vgn.getStop(id: stopId)
 
     guard let stop = stop else {
@@ -280,7 +286,9 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
 
     let (mixedDepartureTimes, singleDeparture) = FavoriteWidgetProvider.mergeDepartures(
       departures: departures,
-      favorites: favorites
+      favorites: favorites.filter { favorite in
+        favorite.stopId == stopId
+      }
     )
 
     return Timeline(
@@ -338,12 +346,12 @@ struct FavoriteWidgetEntryView: View {
           )
         }
       case .failed(let error):
-          switch error {
-          case .stopNotFound(let message):
-              Text(message)
-          case .unknown(let error):
-              Text(error.localizedDescription)
-          }
+        switch error {
+        case .stopNotFound(let message):
+          Text(message)
+        case .unknown(let error):
+          Text(error.localizedDescription)
+        }
       }
     }.stretch()
   }

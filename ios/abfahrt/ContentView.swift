@@ -32,139 +32,121 @@ struct ContentView: View {
 
   var body: some View {
     NavigationStack {
-      switch vgnStore.vgn {
-      case .loading:
-        ProgressView("Loading VGN data…")
-          .task {
-            await vgnStore.loadAllStops(noCache: false)
-          }
-      case .failed(let error):
-        VStack {
-          Text(error.localizedDescription)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-          Button("Retry") {
-            vgnStore.vgn = .loading
-          }
-          .buttonStyle(.borderedProminent)
+      let favoritesAndStopsUnsorted: [FavoritesAndStop] = Dictionary(
+        grouping: favoritesStore.favorites
+      ) { favorite in
+        favorite.stopId
+      }.compactMap({ (stopId: Int, favorites: [Favorite]) in
+
+        let stop = vgnStore.vgn.getStop(id: stopId)
+
+        if let stop = stop {
+          return FavoritesAndStop(
+            favorites: favorites, stop: stop
+          )
+        } else {
+          return nil
         }
-      case .loaded(let vgn):
+      })
 
-        let favoritesAndStopsUnsorted: [FavoritesAndStop] = Dictionary(
-          grouping: favoritesStore.favorites
-        ) { favorite in
-          favorite.stopId
-        }.compactMap({ (stopId: Int, favorites: [Favorite]) in
+      let favoritesAndStops = favoritesAndStopsUnsorted.sorted { a, b in
+        a.stop.name.localizedCaseInsensitiveCompare(
+          b.stop.name
+        ) == .orderedAscending
+      }
 
-          let stop = vgn.getStop(id: stopId)
-
-          if let stop = stop {
-            return FavoritesAndStop(
-              favorites: favorites, stop: stop
-            )
-          } else {
-            return nil
-          }
-        })
-
-        let favoritesAndStops = favoritesAndStopsUnsorted.sorted { a, b in
-          a.stop.name.localizedCaseInsensitiveCompare(
-            b.stop.name
-          ) == .orderedAscending
-        }
-
-        HStack {
-          if favoritesAndStops.isEmpty {
-            VStack {
-              Text("No Favorites")
-                .font(.title3)
-              Button(action: {
-                visibleStationSelector.toggle()
-              }) {
-                Label("Add a Departure", systemImage: "plus")
-              }
-              .buttonStyle(.borderedProminent)
-            }
-          } else {
-            switch vgnStore.favorites {
-            case .loading:
-              ProgressView()
-                .task {
-                  await vgnStore.loadFavorites(
-                    favorites: favoritesStore.favorites
-                  )
-                }
-            case .failed(let error):
-              VStack {
-                Text(error.localizedDescription)
-                  .font(.caption)
-                  .foregroundStyle(.secondary)
-
-                Button("Retry") {
-                  vgnStore.favorites = .loading
-                }
-                .buttonStyle(.borderedProminent)
-              }
-            case .loaded(let loadedFavorites):
-              List {
-                ForEach(
-                  favoritesAndStops, id: \.id
-                ) { stopAndFavorites in
-                  let stop = stopAndFavorites.stop
-                  let favorites = stopAndFavorites.favorites
-                  let departuresForThisStop =
-                    loadedFavorites.departuresByStopId[stop.id]
-
-                  StopListItem(
-                    stop: stop,
-                    favoriteDepartures: favorites.map { favorite in
-                      FavoriteDeparture(
-                        favorite: favorite,
-                        departure: departuresForThisStop?.first { departure in
-                          departure.id == favorite.departureId
-                        }
-                      )
-                    }
-
-                  )
-                }
-
-              }.refreshable {
-                await vgnStore.loadFavorites(
-                  favorites: favoritesStore.favorites
-                )
-              }
-            }
-          }
-        }
-        .searchable(text: $searchText)
-        .toolbar {
-          ToolbarItem(placement: .topBarTrailing) {
-            Button(action: {
-              visibleSettings.toggle()
-            }) {
-              Label("Settings", systemImage: "gear")
-            }.sheet(isPresented: $visibleSettings) {
-              Settings()
-                .environment(\.showingSheet, self.$visibleSettings)
-            }
-          }
-          ToolbarItemGroup(
-            placement: .navigationBarTrailing
-          ) {
-            if !favoritesAndStops.isEmpty {
-              EditButton()
-            }
-
+      HStack {
+        if favoritesAndStops.isEmpty {
+          VStack {
+            Text("No Favorites")
+              .font(.title3)
             Button(action: {
               visibleStationSelector.toggle()
             }) {
               Label("Add a Departure", systemImage: "plus")
-            }.sheet(isPresented: $visibleStationSelector) {
-              StationSelector()
-                .environment(\.showingSheet, self.$visibleStationSelector)
+            }
+            .buttonStyle(.borderedProminent)
+          }
+        } else {
+          switch vgnStore.favorites {
+          case .loading:
+            ProgressView()
+              .task {
+                await vgnStore.loadFavorites(
+                  favorites: favoritesStore.favorites
+                )
+              }
+          case .failed(let error):
+            VStack {
+              Text(error.localizedDescription)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+              Button("Retry") {
+                vgnStore.favorites = .loading
+              }
+              .buttonStyle(.borderedProminent)
+            }
+          case .loaded(let loadedFavorites):
+            List {
+              ForEach(
+                favoritesAndStops, id: \.id
+              ) { stopAndFavorites in
+                let stop = stopAndFavorites.stop
+                let favorites = stopAndFavorites.favorites
+                let departuresForThisStop =
+                  loadedFavorites.departuresByStopId[stop.id]
+
+                StopListItem(
+                  stop: stop,
+                  favoriteDepartures: favorites.map { favorite in
+                    FavoriteDeparture(
+                      favorite: favorite,
+                      departure: departuresForThisStop?.first { departure in
+                        departure.id == favorite.departureId
+                      }
+                    )
+                  }
+
+                )
+              }
+
+            }.refreshable {
+              await vgnStore.loadFavorites(
+                favorites: favoritesStore.favorites
+              )
             }
           }
+        }
+      }
+      .searchable(text: $searchText)
+      .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button(action: {
+            visibleSettings.toggle()
+          }) {
+            Label("Settings", systemImage: "gear")
+          }.sheet(isPresented: $visibleSettings) {
+            Settings()
+              .environment(\.showingSheet, self.$visibleSettings)
+          }
+        }
+        ToolbarItemGroup(
+          placement: .navigationBarTrailing
+        ) {
+          if !favoritesAndStops.isEmpty {
+            EditButton()
+          }
+
+          Button(action: {
+            visibleStationSelector.toggle()
+          }) {
+            Label("Add a Departure", systemImage: "plus")
+          }.sheet(isPresented: $visibleStationSelector) {
+            StationSelector()
+              .environment(\.showingSheet, self.$visibleStationSelector)
+          }
+
         }
       }
     }
@@ -198,13 +180,13 @@ struct StopListItem: View {
         } else {
           VStack {
             Text(
-                .departureMissing(
-                    departure:
-                        favoriteDeparture.id
-                )
+              .departureMissing(
+                departure:
+                  favoriteDeparture.id
               )
-              .font(.caption)
-              .foregroundStyle(.secondary)
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
           }
         }
       }.onDelete { offsets in

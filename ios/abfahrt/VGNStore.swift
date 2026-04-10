@@ -3,7 +3,7 @@ import WidgetKit
 
 @MainActor
 class VGNStore: ObservableObject {
-  @Published var vgn: Loadable<VGN> = .loading
+  @Published var vgn: VGN = VGN()
   struct FavoritesDepartures {
     var departuresByStopId: [Int: [VGN.Stop.Departure]]
     var time: TimeInterval
@@ -20,23 +20,8 @@ class VGNStore: ObservableObject {
     .appendingPathComponent("vgn-v1.data")
   }
 
-  func loadAllStops(noCache: Bool) async {
-    do {
-      self.vgn = .loading
-
-      let mode: [DiskCache.CacheMode]? = if noCache { [.noCache] } else { nil }
-
-      let nextStations = try await DiskCache.load(
-        key: "all-stops",
-        mode: mode
-      ) {
-        return try await VGN.loadStations(noCache: noCache)
-      }
-
-      self.vgn = .loaded(nextStations)
-    } catch {
-      self.vgn = .failed(MyError.unknown(error))
-    }
+  func refreshStations() async throws {
+    self.vgn = try await VGN.init(forceFetch: true)
   }
 
   static func loadFavorites(favorites: [Favorite]) async throws -> FavoritesDepartures {

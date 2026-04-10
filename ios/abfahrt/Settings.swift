@@ -41,17 +41,17 @@ struct Settings: View {
         Button("clear-cache-button") {
           try? DiskCache.clear(prefix: "all-stops")
         }
-          Button("reset-app-button") {
-                      showAlert = true
-                  }
-                  .alert("reset-app-title", isPresented: $showAlert) {
-                      Button("cancel", role: .cancel) { }
-                      Button("reset-app-button", role: .destructive) {
-                          FavoritesAppStore().reset()
-                      }
-                  } message: {
-                      Text("reset-app-body")
-                  }
+        Button("reset-app-button") {
+          showAlert = true
+        }
+        .alert("reset-app-title", isPresented: $showAlert) {
+          Button("cancel", role: .cancel) {}
+          Button("reset-app-button", role: .destructive) {
+            FavoritesAppStore().reset()
+          }
+        } message: {
+          Text("reset-app-body")
+        }
         Text("Abfahrt v\(appVersion) (\(buildNumber)) built with ❤️ in Nürnberg 🏰")
           .font(.footnote)
           .foregroundColor(.gray)
@@ -62,5 +62,5 @@ struct Settings: View {
 }
 
 #Preview {
-    Settings()
+  Settings()
 }

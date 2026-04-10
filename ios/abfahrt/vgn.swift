@@ -13,8 +13,28 @@ import WidgetKit
 let urlSession: URLSession = .shared
 let dateFormatter = ISO8601DateFormatter()
 
-struct VGN: Hashable, Codable {
+class VGN {
   let stops: [Stop]
+  init() {
+    let nextStops = DiskCache.loadFast(
+      key: "all-stops"
+    ) {
+      try await VGN.loadStops()
+    }
+
+    self.stops = nextStops ?? []
+  }
+
+  init(forceFetch: Bool) async throws {
+    let nextStops = try await DiskCache.load(
+      key: "all-stops",
+      mode: [.noCache]
+    ) {
+      try await VGN.loadStops()
+    }
+
+    self.stops = nextStops
+  }
 
   enum Product: String, Hashable, CaseIterable, Codable, Identifiable {
     var id: String {
@@ -325,19 +345,18 @@ struct VGN: Hashable, Codable {
     return stops.first(where: { stop in stop.id == id })
   }
 
-  static func loadStations(noCache: Bool) async throws -> VGN {
-    let mode: [DiskCache.CacheMode]? = if noCache { [.noCache] } else { nil }
-
-    return try await DiskCache.load(
+  /*
+  static func refreshStations() async throws -> VGN {
+  return try await DiskCache.load(
       key: "all-stops",
-      mode: mode
-    ) {
-      return try await loadStations()
-    }
-
+      mode: [.noCache]
+  ) {
+      return try await loadStops()
   }
+  }
+  */
 
-  private static func loadStations() async throws -> VGN {
+  private static func loadStops() async throws -> [Stop] {
     let stopsRequest = URLRequest(
       url: URL(string: "https://start.vag.de/dm/api/haltestellen.json/vgn")!
     )
@@ -366,7 +385,7 @@ struct VGN: Hashable, Codable {
 
     print("loaded \(stops.count) stations")
 
-    return VGN(stops: stops)
+    return stops
   }
 
   static func loadDeparturesForStops(

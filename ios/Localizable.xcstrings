@@ -1,6 +1,25 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
+    "%@" : {
+
+    },
+    "A an example control that runs a timer." : {
+
+    },
+    "Abfahrt v%@ (%@) built with ❤️ in Nürnberg 🏰" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Abfahrt v%1$@ (%2$@) built with ❤️ in Nürnberg 🏰"
+          }
+        }
+      }
+    },
+    "Add a Departure" : {
+
+    },
     "cancel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -35,6 +54,9 @@
         }
       }
     },
+    "Configuration" : {
+
+    },
     "departure-missing%@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -52,6 +74,46 @@
         }
       }
     },
+    "Done" : {
+
+    },
+    "Failed to load data" : {
+
+    },
+    "Failed to load trips" : {
+
+    },
+    "FavoriteStop" : {
+
+    },
+    "Filter for Product" : {
+
+    },
+    "in %@" : {
+
+    },
+    "in %@%@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "in %1$@%2$@"
+          }
+        }
+      }
+    },
+    "last refresh: %@" : {
+
+    },
+    "Loading Trips…" : {
+
+    },
+    "Loading…" : {
+
+    },
+    "No Favorites" : {
+
+    },
     "no-upcomming-departures" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -68,6 +130,35 @@
           }
         }
       }
+    },
+    "Off" : {
+
+    },
+    "OK" : {
+
+    },
+    "On" : {
+
+    },
+    "refresh-station-error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisieren fehlgeschlagen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetching Stations failed"
+          }
+        }
+      }
+    },
+    "Refreshes the Widget" : {
+
     },
     "reset-app-body" : {
       "extractionState" : "manual",
@@ -120,6 +211,15 @@
         }
       }
     },
+    "Retry" : {
+
+    },
+    "Select a Station" : {
+
+    },
+    "Select Trips" : {
+
+    },
     "settings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -133,6 +233,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Settings"
+          }
+        }
+      }
+    },
+    "Settings" : {
+
+    },
+    "Start a timer" : {
+
+    },
+    "Start Timer" : {
+
+    },
+    "Station" : {
+
+    },
+    "This is an example widget." : {
+
+    },
+    "Timer" : {
+
+    },
+    "Timer is running" : {
+
+    },
+    "Timer Name" : {
+
+    },
+    "Timer Name Configuration" : {
+
+    },
+    "to %@" : {
+
+    },
+    "unknown-error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannter Fehler"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unknown error"
           }
         }
       }

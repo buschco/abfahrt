@@ -8,6 +8,21 @@
 import SwiftUI
 
 struct StationSelector: View {
+  @State private var refreshing: Loadable<Date> =
+    .loaded(Date())
+  var showErrorAlert: Binding<Bool> {
+    Binding(
+      get: {
+        if case .failed(_) = refreshing {
+          return true
+        }
+        return false
+      },
+      set: { _ in
+        refreshing = .loaded(Date())
+      }
+    )
+  }
   @State private var searchText = ""
   @EnvironmentObject private var vgnStore: VGNStore
 
@@ -27,25 +42,48 @@ struct StationSelector: View {
       }
       .navigationTitle("Select a Station")
       .searchable(text: $searchText)
+      .alert(
+        "refresh-station-error",
+        isPresented: showErrorAlert,
+        actions: {
+          Button("OK", role: .cancel) {}
+        },
+        message: {
+          if case .failed(let err) = refreshing {
+            Text(err.localizedDescription)
+          } else {
+            Text("unknown-error")
+          }
+        }
+      )
+      .overlay {
+        if case .loading = refreshing {
+          ProgressView()
+        }
+      }
       .refreshable {
-        await vgnStore.loadAllStops(noCache: true)
+        do {
+          refreshing = .loading
+          try await vgnStore.refreshStations()
+          refreshing = .loaded(Date())
+        } catch {
+          refreshing = .failed(
+            .runtimeError(
+              error.localizedDescription
+            )
+          )
+        }
+
       }
     }
   }
 
   var searchResults: [VGN.Stop] {
-    switch vgnStore.vgn {
-    case .failed(_):
-      return []
-    case .loading:
-      return []
-    case .loaded(let vgn):
-      if searchText.isEmpty {
-        return vgn.stops
-      }
-      return vgn.stops.filter { stop in
-        stop.name.lowercased().contains(searchText.lowercased())
-      }
+    if searchText.isEmpty {
+      return vgnStore.vgn.stops
+    }
+    return vgnStore.vgn.stops.filter { stop in
+      stop.name.lowercased().contains(searchText.lowercased())
     }
   }
 }
@@ -54,12 +92,7 @@ struct StationSelectorPreview: View {
   @StateObject private var vgnStore = VGNStore()
 
   var body: some View {
-    WithDataPreview(state: $vgnStore.vgn) { vgn in
-      StationSelector().environmentObject(vgnStore)
-    }
-    .task {
-      await vgnStore.loadAllStops(noCache: false)
-    }
+    StationSelector().environmentObject(vgnStore)
   }
 }
 

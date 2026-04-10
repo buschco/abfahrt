@@ -16,9 +16,6 @@ struct abfahrtApp: App {
   var body: some Scene {
     WindowGroup {
       ContentView()
-        .task {
-          await vgnStore.loadAllStops(noCache: false)
-        }
         .environmentObject(vgnStore)
         .environmentObject(favorites)
     }
