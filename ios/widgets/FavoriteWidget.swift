@@ -209,13 +209,16 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
   ) {
     var seen = Set<String>()
 
-    let sorted =
+    let relevantDepartures =
       departures
       .filter { departure in
         favorites.contains(where: { favorite in
           favorite.departureId == departure.id
         })
-      }.filter { departure in
+      }
+
+    let sorted =
+      relevantDepartures.filter { departure in
         if seen.contains(departure.id) {
           return false
         }
@@ -233,7 +236,7 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
         a.time.time < b.time.time
       }
 
-    let singleDeparture = seen.count == 1 ? departures.first : nil
+    let singleDeparture = seen.count == 1 ? relevantDepartures.first : nil
     return (sorted, singleDeparture)
   }
 

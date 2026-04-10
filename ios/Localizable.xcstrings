@@ -40,6 +40,26 @@
         }
       }
     },
+    "App" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        }
+      }
+    },
+    "Attribution is provided according to license requirements." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle erforderlichen Urheber- und Lizenzhinweise werden gemäß den Lizenzbedingungen eingehalten."
+          }
+        }
+      }
+    },
     "Bahn" : {
       "localizations" : {
         "de" : {
@@ -77,6 +97,26 @@
         }
       }
     },
+    "Cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "Clear cache" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache leeren"
+          }
+        }
+      }
+    },
     "clear-cache-button" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -100,6 +140,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen"
+          }
+        }
+      }
+    },
+    "Creative Commons Attribution 4.0 License" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creative Commons Attribution 4.0 Lizenz"
+          }
+        }
+      }
+    },
+    "Data Sources" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenquellen"
           }
         }
       }
@@ -264,6 +324,16 @@
         }
       }
     },
+    "Open Data Portal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu VAG-OpenData"
+          }
+        }
+      }
+    },
     "refresh-station-error" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -287,6 +357,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktualisieren"
+          }
+        }
+      }
+    },
+    "Reset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurücksetzen"
+          }
+        }
+      }
+    },
+    "Reset app" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Zurücksetzen"
+          }
+        }
+      }
+    },
+    "Reset App" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Zurücksetzen"
           }
         }
       }
@@ -415,6 +515,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "U-Bahn"
+          }
+        }
+      }
+    },
+    "This app uses open data from VAG Nürnberg." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese App verwendet VAG-OpenData von VAG Nürnberg."
+          }
+        }
+      }
+    },
+    "This will remove all saved settings and favorites." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dadurch werden alle gespeicherten Einstellungen und Favoriten gelöscht."
+          }
+        }
+      }
+    },
+    "Tip: These services power real-time transit data in the app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipp: Diese Dienste liefern die Echtzeit-Fahrplandaten in der App."
           }
         }
       }
