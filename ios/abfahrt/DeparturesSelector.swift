@@ -5,15 +5,7 @@ enum ProductFilter: String, CaseIterable, Hashable, Codable, Identifiable {
     self.rawValue
   }
   case All, Bus, Bahn, Tram, Subway
-  func toString() -> String {
-    switch self {
-    case .All: return "All"
-    case .Bus: return "Bus"
-    case .Bahn: return "Bahn"
-    case .Tram: return "Tram"
-    case .Subway: return "Subway"
-    }
-  }
+
   static func fromProduct(product: VGN.Product) -> Self {
     switch product {
     case .Bus: return .Bus
@@ -41,9 +33,19 @@ struct DepartureSelectorList: View {
           ProductFilter.allCases
         ) {
           productFilter in
-          Text(
-            productFilter.toString()
-          ).tag(productFilter)
+          switch productFilter {
+          case .All:
+            Text("All").tag(productFilter)
+          case .Bus:
+            Text("Bus").tag(productFilter)
+          case .Bahn:
+            Text("Bahn").tag(productFilter)
+          case .Tram:
+            Text("Tram").tag(productFilter)
+          case .Subway:
+            Text("Subway").tag(productFilter)
+          }
+
         }
       }
       .pickerStyle(.segmented)
