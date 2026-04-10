@@ -7,8 +7,6 @@
 		<string>dev.busch.abfahrt.refresh</string>
 	</array>
 	<key>UIBackgroundModes</key>
-	<array>
-		<string>location</string>
-	</array>
+	<array/>
 </dict>
 </plist>
