@@ -12,6 +12,5 @@ import WidgetKit
 struct widgetsBundle: WidgetBundle {
   var body: some Widget {
     FavoriteWidget()
-    widgetsControl()
   }
 }

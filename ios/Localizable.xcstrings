@@ -1,15 +1,18 @@
 {
-  "sourceLanguage" : "de",
+  "sourceLanguage" : "en",
   "strings" : {
     "%@" : {
-
-    },
-    "A an example control that runs a timer." : {
-
+      "shouldTranslate" : false
     },
     "Abfahrt v%@ (%@) built with ❤️ in Nürnberg 🏰" : {
       "localizations" : {
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abfahrt v%1$@ (%2$@) mit  ❤️ gebaut in Nürnberg 🏰"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Abfahrt v%1$@ (%2$@) built with ❤️ in Nürnberg 🏰"
@@ -18,7 +21,14 @@
       }
     },
     "Add a Departure" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abfahrt hinzufügen"
+          }
+        }
+      }
     },
     "cancel" : {
       "extractionState" : "manual",
@@ -55,7 +65,14 @@
       }
     },
     "Configuration" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        }
+      }
     },
     "departure-missing%@" : {
       "extractionState" : "manual",
@@ -75,26 +92,74 @@
       }
     },
     "Done" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
     },
     "Failed to load data" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehler beim Laden der Daten"
+          }
+        }
+      }
     },
     "Failed to load trips" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laden der Abfahrten fehlgeschlagen"
+          }
+        }
+      }
     },
-    "FavoriteStop" : {
-
+    "Favorite Widget Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen Favoriten Widget"
+          }
+        }
+      }
     },
     "Filter for Product" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verkehrsmittel Filter"
+          }
+        }
+      }
     },
     "in %@" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@"
+          }
+        }
+      }
     },
     "in %@%@" : {
       "localizations" : {
         "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %1$@%2$@"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "in %1$@%2$@"
@@ -103,16 +168,44 @@
       }
     },
     "last refresh: %@" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand: %@"
+          }
+        }
+      }
     },
     "Loading Trips…" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lade Abfahrten…"
+          }
+        }
+      }
     },
     "Loading…" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lade…"
+          }
+        }
+      }
     },
     "No Favorites" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Favoriten"
+          }
+        }
+      }
     },
     "no-upcomming-departures" : {
       "extractionState" : "manual",
@@ -131,14 +224,15 @@
         }
       }
     },
-    "Off" : {
-
-    },
     "OK" : {
-
-    },
-    "On" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
     },
     "refresh-station-error" : {
       "extractionState" : "manual",
@@ -158,7 +252,14 @@
       }
     },
     "Refreshes the Widget" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisieren"
+          }
+        }
+      }
     },
     "reset-app-body" : {
       "extractionState" : "manual",
@@ -212,13 +313,34 @@
       }
     },
     "Retry" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
     },
     "Select a Station" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine Station"
+          }
+        }
+      }
     },
     "Select Trips" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine Abfahrt"
+          }
+        }
+      }
     },
     "settings" : {
       "extractionState" : "manual",
@@ -238,34 +360,34 @@
       }
     },
     "Settings" : {
-
-    },
-    "Start a timer" : {
-
-    },
-    "Start Timer" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        }
+      }
     },
     "Station" : {
-
-    },
-    "This is an example widget." : {
-
-    },
-    "Timer" : {
-
-    },
-    "Timer is running" : {
-
-    },
-    "Timer Name" : {
-
-    },
-    "Timer Name Configuration" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Station"
+          }
+        }
+      }
     },
     "to %@" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nach %@"
+          }
+        }
+      }
     },
     "unknown-error" : {
       "extractionState" : "manual",

@@ -21,7 +21,7 @@ struct FavoriteWidgetConfigurationIntent:
     "Configuration"
   }
   static var description: IntentDescription {
-    "This is an example widget."
+    "Favorite Widget Settings"
   }
 
   //  @Parameter(title: "Use Location", default: true)
@@ -105,7 +105,7 @@ struct FavoriteStopQuery: EntityQuery {
 struct FavoriteStopEntity: AppEntity {
   static var typeDisplayRepresentation =
     TypeDisplayRepresentation(
-      name: "FavoriteStop"
+      name: "Station"
     )
 
   var id: Int
