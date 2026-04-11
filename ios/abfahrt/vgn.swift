@@ -172,13 +172,32 @@ class VGN {
         return .red
       }
 
-      func getShouldDisplayDirectionInTimes(_ count: Int) -> Bool {
+      struct TimesFilteredByDate {
+        let times: [DepartureTime]
+        let multipleEndStations: Bool
+      }
+
+      func getTimes(
+        count: Int, now: Date
+      ) -> TimesFilteredByDate {
+        print(now)
+        let relevantTimes = self.times.filter { time in
+          if time.time <= now {
+            return false
+          }
+          return true
+        }.prefix(count)
+
         let uniqeDirections = Array(
           Set(
-            self.times.prefix(3).map { time in return time.direction }
+            relevantTimes.map { time in return time.direction }
           )
         )
-        return uniqeDirections.count > 1
+        return .init(
+          times: Array(relevantTimes),
+          multipleEndStations: uniqeDirections.count > 1
+        )
+
       }
 
       func formatDirections() -> String {
