@@ -96,7 +96,6 @@ class VGN {
         let AbfahrtszeitSoll: String
         let AbfahrtszeitIst: String
         let Produkt: String
-        let Besetzgrad: String
         let HaltesteigText: String
       }
     }
@@ -285,6 +284,7 @@ class VGN {
             "https://start.vag.de/dm/api/v1/abfahrten/VGN/\(id)?timespan=60&limitcount=100"
         )!
       )
+        
       let (departuresResult, _) = try await urlSession.data(for: departuresRequest)
 
       let departuresAtTime = try JSONDecoder().decode(
