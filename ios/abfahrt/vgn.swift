@@ -96,6 +96,7 @@ class VGN {
         let AbfahrtszeitSoll: String
         let AbfahrtszeitIst: String
         let Produkt: String
+        let Fahrzeugnummer: String?
         let HaltesteigText: String
       }
     }
@@ -107,6 +108,7 @@ class VGN {
       let time: Date
       let direction: String
       let delayInMinutes: TimeInterval?
+      let airConditioned: Bool?
     }
 
     struct Departure: Hashable, Codable, Identifiable {
@@ -220,11 +222,56 @@ class VGN {
           name: "U2",
           directionType: .Outbound,
           times: [
-            .init(time: Date.now + 75, direction: "Flughafen", delayInMinutes: nil),
-            .init(time: Date.now + 5000, direction: "Ziegelstein", delayInMinutes: nil),
-            .init(time: Date.now + 10000, direction: "Flughafen", delayInMinutes: nil),
+            .init(
+              time: Date.now + 75,
+              direction: "Flughafen",
+              delayInMinutes: nil,
+              airConditioned: nil
+            ),
+            .init(
+              time: Date.now + 5000,
+              direction: "Ziegelstein",
+              delayInMinutes: nil,
+              airConditioned: nil
+            ),
+            .init(
+              time: Date.now + 10000,
+              direction: "Flughafen",
+              delayInMinutes: nil,
+              airConditioned: nil
+            ),
           ],
           product: .Subway
+
+        )
+      }
+
+      static func sampleDepartureCableCar() -> Departure {
+        return .init(
+          id: "8-outbound",
+          name: "8",
+          directionType: .Outbound,
+          times: [
+            .init(
+              time: Date.now + 75,
+              direction: "Erlenstegen",
+              delayInMinutes: nil,
+              airConditioned: true
+            ),
+            .init(
+              time: Date.now + 5000,
+              direction: "Erlenstegen",
+              delayInMinutes: nil,
+              airConditioned: true
+            ),
+            .init(
+              time: Date.now + 10000,
+              direction: "Erlenstegen",
+              delayInMinutes: nil,
+              airConditioned: nil
+            ),
+          ],
+          product: .Tram
 
         )
       }
@@ -235,9 +282,24 @@ class VGN {
           name: "U3",
           directionType: .Outbound,
           times: [
-            .init(time: Date.now + 3000, direction: "Nordwestring", delayInMinutes: nil),
-            .init(time: Date.now + 8000, direction: "Nordwestring", delayInMinutes: nil),
-            .init(time: Date.now + 14000, direction: "Nordwestring", delayInMinutes: nil),
+            .init(
+              time: Date.now + 3000,
+              direction: "Nordwestring",
+              delayInMinutes: nil,
+              airConditioned: nil
+            ),
+            .init(
+              time: Date.now + 8000,
+              direction: "Nordwestring",
+              delayInMinutes: nil,
+              airConditioned: nil
+            ),
+            .init(
+              time: Date.now + 14000,
+              direction: "Nordwestring",
+              delayInMinutes: nil,
+              airConditioned: nil
+            ),
           ],
           product: .Subway
 
@@ -284,7 +346,7 @@ class VGN {
             "https://start.vag.de/dm/api/v1/abfahrten/VGN/\(id)?timespan=60&limitcount=100"
         )!
       )
-        
+
       let (departuresResult, _) = try await urlSession.data(for: departuresRequest)
 
       let departuresAtTime = try JSONDecoder().decode(
@@ -292,6 +354,17 @@ class VGN {
       ).Abfahrten.map { abfahrt in
         let time = dateFormatter.date(from: abfahrt.AbfahrtszeitSoll)!
         let timeWithDelay = dateFormatter.date(from: abfahrt.AbfahrtszeitIst)!
+        let product = try Product.fromString(string: abfahrt.Produkt)
+
+        var airConditioned: Bool? = nil
+
+        if product == .Tram {
+          if let fahrzeugnummer = abfahrt.Fahrzeugnummer,
+            let fahrzeugnummerInt = Int(fahrzeugnummer)
+          {
+            airConditioned = 2001...2026 ~= fahrzeugnummerInt
+          }
+        }
 
         return DepartureAtTime(
           name: abfahrt.Linienname,
@@ -300,9 +373,10 @@ class VGN {
             time: time,
             direction: abfahrt.Richtungstext,
             /// TODO should be null if times are same
-            delayInMinutes: time.distance(to: timeWithDelay)
+            delayInMinutes: time.distance(to: timeWithDelay),
+            airConditioned: airConditioned
           ),
-          product: try Product.fromString(string: abfahrt.Produkt)
+          product: product
         )
       }
 
@@ -324,7 +398,7 @@ class VGN {
           times: deps.map { departure in
             departure.time
           },
-          product: deps[0].product
+          product: deps[0].product,
         )
 
       }

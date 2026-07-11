@@ -384,14 +384,17 @@ struct Single: View {
     VStack(alignment: .leading, spacing: 2) {
       VStack(alignment: .leading, spacing: 2) {
         ForEach(departureAndTimes.prefix(2)) { time in
-
-          VStack(alignment: .leading) {
-            HStack(spacing: 3) {
+          HStack(spacing: 3) {
+            VStack(alignment: .leading) {
               Text("in \(time.time.time, style: .relative)")
                 .font(.footnote)
+              Text("to \(time.time.direction)")
+                .foregroundStyle(.secondary).font(.caption)
             }
-            Text("to \(time.time.direction)")
-              .foregroundStyle(.secondary).font(.caption)
+            if time.time.airConditioned == true {
+              Image(systemName: "snowflake")
+                .foregroundStyle(.blue)
+            }
           }
         }
       }
@@ -430,24 +433,29 @@ struct Multi: View {
 
     VStack(alignment: .leading, spacing: 2) {
       ForEach(departureAndTimes.prefix(2)) { time in
-        VStack(alignment: .leading, spacing: 1) {
-          HStack(alignment: .center, spacing: 5) {
-            Text(time.departure.name)
-              .bold()
-              .font(.caption)
-              .foregroundColor(.white)
-              .padding(.horizontal, 3)
-              .padding(.vertical, 1)
-              .background(
-                time.departure.color()
-              )
-              .cornerRadius(5)
-            Text("in \(time.time.time, style: .relative)")
-              .font(.footnote)
+        HStack {
+          VStack(alignment: .leading, spacing: 1) {
+            HStack(alignment: .center, spacing: 5) {
+              Text(time.departure.name)
+                .bold()
+                .font(.caption)
+                .foregroundColor(.white)
+                .padding(.horizontal, 3)
+                .padding(.vertical, 1)
+                .background(
+                  time.departure.color()
+                )
+                .cornerRadius(5)
+              Text("in \(time.time.time, style: .relative)")
+                .font(.footnote)
+            }
+            Text("to \(time.time.direction)")
+              .foregroundStyle(.secondary).font(.caption)
           }
-          Text("to \(time.time.direction)")
-            .foregroundStyle(.secondary).font(.caption)
-
+          if time.time.airConditioned == true {
+            Image(systemName: "snowflake")
+              .foregroundStyle(.blue)
+          }
         }
       }
     }
@@ -506,5 +514,18 @@ struct FavoriteWidget: Widget {
   FavoriteWidgetProvider.Entry.init(
     date: Date(), configuration: .init(), data: .failed(.stopNotFound("Stop with id 123 not found"))
   )
+}
 
+#Preview(as: .systemSmall) {
+  FavoriteWidget()
+} timeline: {
+  FavoriteWidgetProvider.Entry.smapleEntry(
+    [.sampleDepartureCableCar(), .sampleDeparture(.u3)]
+  )
+}
+
+#Preview(as: .systemSmall) {
+  FavoriteWidget()
+} timeline: {
+  FavoriteWidgetProvider.Entry.smapleEntry([.sampleDepartureCableCar()])
 }

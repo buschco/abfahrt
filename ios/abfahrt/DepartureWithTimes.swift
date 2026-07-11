@@ -39,7 +39,6 @@ struct DepartureWithTimes: View {
         }
 
         VStack(alignment: .leading, spacing: 2) {
-
           let timesFiltered =
             departure.getTimes(count: count, now: context.date)
 
@@ -51,6 +50,10 @@ struct DepartureWithTimes: View {
               } else { "" }
             HStack(spacing: 3) {
               Text("in \(time.time, style: .relative)\(directionInfo)")
+              if time.airConditioned == true {
+                Image(systemName: "snowflake")
+                  .foregroundStyle(.blue)
+              }
             }
           }
         }
@@ -64,6 +67,15 @@ struct DepartureWithTimes: View {
     DepartureWithTimes(
       count: 3,
       departure: .sampleDeparture()
+    )
+  }.padding(103)
+}
+
+#Preview {
+  HStack {
+    DepartureWithTimes(
+      count: 3,
+      departure: .sampleDepartureCableCar()
     )
   }.padding(103)
 }
