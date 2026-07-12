@@ -163,7 +163,7 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
       let singleDeparture: VGN.Stop.Departure?
     }
 
-    static func smapleEntry(
+    static func sampleEntry(
       _ departures: [VGN.Stop.Departure]
     ) -> Entry {
       let stop = VGN.Stop.sampleStop()
@@ -192,13 +192,13 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
   }
 
   func placeholder(in context: Context) -> Entry {
-    return .smapleEntry([.sampleDeparture()])
+    return .sampleEntry([.sampleDeparture()])
   }
 
   func snapshot(
     for configuration: FavoriteWidgetConfigurationIntent, in context: Context
   ) async -> Entry {
-    return .smapleEntry([.sampleDeparture()])
+    return .sampleEntry([.sampleDeparture()])
   }
 
   static func mergeDepartures(
@@ -497,13 +497,13 @@ struct FavoriteWidget: Widget {
 #Preview(as: .systemSmall) {
   FavoriteWidget()
 } timeline: {
-  FavoriteWidgetProvider.Entry.smapleEntry([.sampleDeparture()])
+  FavoriteWidgetProvider.Entry.sampleEntry([.sampleDeparture()])
 }
 
 #Preview(as: .systemSmall) {
   FavoriteWidget()
 } timeline: {
-  FavoriteWidgetProvider.Entry.smapleEntry(
+  FavoriteWidgetProvider.Entry.sampleEntry(
     [.sampleDeparture(), .sampleDeparture(.u3)]
   )
 }
@@ -519,7 +519,7 @@ struct FavoriteWidget: Widget {
 #Preview(as: .systemSmall) {
   FavoriteWidget()
 } timeline: {
-  FavoriteWidgetProvider.Entry.smapleEntry(
+  FavoriteWidgetProvider.Entry.sampleEntry(
     [.sampleDepartureCableCar(), .sampleDeparture(.u3)]
   )
 }
@@ -527,5 +527,5 @@ struct FavoriteWidget: Widget {
 #Preview(as: .systemSmall) {
   FavoriteWidget()
 } timeline: {
-  FavoriteWidgetProvider.Entry.smapleEntry([.sampleDepartureCableCar()])
+  FavoriteWidgetProvider.Entry.sampleEntry([.sampleDepartureCableCar()])
 }
