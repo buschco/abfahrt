@@ -352,8 +352,17 @@ struct FavoriteWidgetEntryView: View {
         switch error {
         case .stopNotFound(let message):
           Text(message)
+          Button(
+            "Retry",
+            intent: FavoriteWidgetRefreshIntent()
+          ).controlSize(.mini)
+
         case .unknown(let error):
           Text(error.localizedDescription)
+          Button(
+            "Retry",
+            intent: FavoriteWidgetRefreshIntent()
+          ).controlSize(.mini)
         }
       }
     }.stretch()
@@ -490,7 +499,6 @@ struct FavoriteWidget: Widget {
       FavoriteWidgetEntryView(entry: entry)
         .containerBackground(.fill.tertiary, for: .widget)
     }
-
   }
 }
 
