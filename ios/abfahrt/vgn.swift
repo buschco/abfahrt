@@ -408,6 +408,11 @@ class VGN {
       return try await VGN.Stop.loadDeparturesForStopId(id: self.id)
     }
 
+    /// Distance in meters, `.infinity` if the stop has no position.
+    func distance(from location: CLLocation) -> CLLocationDistance {
+      getPosition().map { location.distance(from: $0) } ?? .infinity
+    }
+
     func getPosition() -> CLLocation? {
       if let location = self.codableLocation {
         return CLLocation(
@@ -448,6 +453,16 @@ class VGN {
   }
   }
   */
+
+  /// Sorts stops by distance to `userLocation`, stops without a position last.
+  func sortStops(
+    stops: [Stop],
+    by userLocation: CLLocation
+  ) -> [Stop] {
+    stops.sorted { stop1, stop2 in
+      stop1.distance(from: userLocation) < stop2.distance(from: userLocation)
+    }
+  }
 
   private static func loadStops() async throws -> [Stop] {
     let stopsRequest = URLRequest(

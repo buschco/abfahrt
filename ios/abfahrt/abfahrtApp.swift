@@ -12,12 +12,14 @@ import SwiftUI
 struct abfahrtApp: App {
   @StateObject private var vgnStore = VGNStore()
   @State private var favorites = FavoritesAppStore()
+  @StateObject private var locationStore = LocationStore()
 
   var body: some Scene {
     WindowGroup {
       ContentView()
         .environmentObject(vgnStore)
         .environmentObject(favorites)
+        .environmentObject(locationStore)
     }
     .backgroundTask(
       .appRefresh("dev.busch.abfahrt.refresh"),

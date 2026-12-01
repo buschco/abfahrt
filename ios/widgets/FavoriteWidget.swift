@@ -6,6 +6,7 @@
 //
 
 import AppIntents
+import CoreLocation
 import SwiftUI
 import WidgetKit
 
@@ -24,8 +25,8 @@ struct FavoriteWidgetConfigurationIntent:
     "Favorite Widget Settings"
   }
 
-  //  @Parameter(title: "Use Location", default: true)
-  //  var location: Bool
+  @Parameter(title: "Use Location", default: true)
+  var location: Bool
 
   @Parameter(
     title: "Station",
@@ -33,6 +34,19 @@ struct FavoriteWidgetConfigurationIntent:
       FavoriteWidgetDynamicOptionsProviders.Station(),
   )
   var stop: FavoriteStopEntity?
+
+  static var parameterSummary: some ParameterSummary {
+    When(\.$location, .equalTo, true) {
+      Summary {
+        \.$location
+      }
+    } otherwise: {
+      Summary {
+        \.$location
+        \.$stop
+      }
+    }
+  }
 }
 
 struct FavoriteStopQuery: EntityQuery {
@@ -161,6 +175,8 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
       let stop: VGN.Stop
       let departureAndTimes: [DepartureAndTime]
       let singleDeparture: VGN.Stop.Departure?
+      /// stop was picked because it is the nearest favorite
+      var nearby: Bool = false
     }
 
     static func sampleEntry(
@@ -245,9 +261,26 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
     in context: Context
   ) async -> Timeline<Entry> {
     let favorites = (try? FavoritesBaseStore.shared.load()) ?? []
+    let vgn = VGN()
 
+    var nearestStopId: Int? = nil
+
+    if configuration.location,
+      let location = await LocationProvider().requestLocation(forWidget: true)
+    {
+      let favoriteStops = Set(favorites.map(\.stopId))
+        .compactMap { stopId in vgn.getStop(id: stopId) }
+
+      // ignore stops without a known position
+      nearestStopId =
+        vgn.sortStops(stops: favoriteStops, by: location)
+        .first { stop in stop.distance(from: location).isFinite }?
+        .id
+    }
+
+    // fall back to the configured stop if location is off or unavailable
     let stopId =
-      configuration.stop?.id ?? favorites.first?.stopId
+      nearestStopId ?? configuration.stop?.id ?? favorites.first?.stopId
 
     guard let stopId = stopId else {
       return Timeline(entries: [], policy: .atEnd)
@@ -267,7 +300,6 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
         stopIds: [stopId]
       )
 
-    let vgn = VGN()
     let stop = vgn.getStop(id: stopId)
 
     guard let stop = stop else {
@@ -317,12 +349,16 @@ struct FavoriteWidgetProvider: AppIntentTimelineProvider {
                   }
                   return anotherTime
                 },
-                singleDeparture: singleDeparture
+                singleDeparture: singleDeparture,
+                nearby: nearestStopId != nil
               )
             )
           )
         },
-      policy: .atEnd)
+      // re-check the location regularly, the user might have moved
+      policy: configuration.location
+        ? .after(Date().addingTimeInterval(15 * 60))
+        : .atEnd)
   }
 }
 
@@ -339,12 +375,14 @@ struct FavoriteWidgetEntryView: View {
             singleDeparture: singleDeparture,
             departureAndTimes: data.departureAndTimes,
             stop: data.stop,
+            nearby: data.nearby,
             date: entry.date
           )
         } else {
           Multi(
             departureAndTimes: data.departureAndTimes,
             stop: data.stop,
+            nearby: data.nearby,
             date: entry.date
           )
         }
@@ -373,6 +411,7 @@ struct Single: View {
   let singleDeparture: VGN.Stop.Departure
   let departureAndTimes: [FavoriteWidgetProvider.Entry.DepartureAndTime]
   let stop: VGN.Stop
+  var nearby: Bool = false
   let date: Date
 
   var body: some View {
@@ -384,10 +423,7 @@ struct Single: View {
         .padding(.vertical, 2)
         .background(singleDeparture.color())
         .cornerRadius(5)
-      Text(stop.name)
-        .font(.footnote)
-        .lineLimit(2)
-        .fixedSize(horizontal: false, vertical: true)
+      StopName(stop: stop, nearby: nearby)
     }
     Spacer()
     VStack(alignment: .leading, spacing: 2) {
@@ -429,14 +465,12 @@ struct Single: View {
 struct Multi: View {
   let departureAndTimes: [FavoriteWidgetProvider.Entry.DepartureAndTime]
   let stop: VGN.Stop
+  var nearby: Bool = false
   let date: Date
 
   var body: some View {
     HStack {
-      Text(stop.name)
-        .font(.footnote)
-        .lineLimit(2)
-        .fixedSize(horizontal: false, vertical: true)
+      StopName(stop: stop, nearby: nearby)
     }
     Spacer()
 
@@ -482,6 +516,25 @@ struct Multi: View {
           systemName: "arrow.trianglehead.2.clockwise"
         )
       }.controlSize(.mini)
+    }
+  }
+}
+
+struct StopName: View {
+  let stop: VGN.Stop
+  let nearby: Bool
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 2) {
+      if nearby {
+        Image(systemName: "location.fill")
+          .font(.caption2)
+          .foregroundStyle(.secondary)
+      }
+      Text(stop.name)
+        .font(.footnote)
+        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
     }
   }
 }

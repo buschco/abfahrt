@@ -5,6 +5,7 @@
 //  Created by Colin Busch on 19.01.25.
 //
 
+import CoreLocation
 import SwiftUI
 
 struct FavoriteDeparture: Hashable & Identifiable {
@@ -29,6 +30,8 @@ struct ContentView: View {
   @State private var visibleStationSelector = false
   @EnvironmentObject private var vgnStore: VGNStore
   @EnvironmentObject private var favoritesStore: FavoritesAppStore
+  @EnvironmentObject private var locationStore: LocationStore
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     NavigationStack {
@@ -49,8 +52,18 @@ struct ContentView: View {
         }
       })
 
+      let userLocation = locationStore.location
+
+      // nearest stop first if we know where the user is, otherwise by name
       let favoritesAndStops = favoritesAndStopsUnsorted.sorted { a, b in
-        a.stop.name.localizedCaseInsensitiveCompare(
+        if let userLocation {
+          let distanceA = a.stop.distance(from: userLocation)
+          let distanceB = b.stop.distance(from: userLocation)
+          if distanceA != distanceB {
+            return distanceA < distanceB
+          }
+        }
+        return a.stop.name.localizedCaseInsensitiveCompare(
           b.stop.name
         ) == .orderedAscending
       }
@@ -99,6 +112,7 @@ struct ContentView: View {
 
                 StopListItem(
                   stop: stop,
+                  distance: userLocation.map { stop.distance(from: $0) },
                   favoriteDepartures: favorites.map { favorite in
                     FavoriteDeparture(
                       favorite: favorite,
@@ -112,14 +126,24 @@ struct ContentView: View {
               }
 
             }.refreshable {
+              async let location: Void = locationStore.refresh()
               await vgnStore.loadFavorites(
                 favorites: favoritesStore.favorites
               )
+              await location
             }
           }
         }
       }
       .searchable(text: $searchText)
+      .task {
+        await locationStore.refresh()
+      }
+      .onChange(of: scenePhase) { phase in
+        if phase == .active {
+          Task { await locationStore.refresh() }
+        }
+      }
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
           Button(action: {
@@ -155,13 +179,14 @@ struct ContentView: View {
 
 struct StopListItem: View {
   let stop: VGN.Stop
+  var distance: CLLocationDistance? = nil
   let favoriteDepartures: [FavoriteDeparture]
 
   @EnvironmentObject private var favoritesStore: FavoritesAppStore
   @EnvironmentObject private var vgnStore: VGNStore
 
   var body: some View {
-    Section(stop.name) {
+    Section {
 
       if favoriteDepartures.isEmpty || favoriteDepartures.isEmpty {
         VStack {
@@ -195,6 +220,19 @@ struct StopListItem: View {
           favoritesStore.remove(ids: ids)
         }
       }
+    } header: {
+      HStack {
+        Text(stop.name)
+        Spacer()
+        if let distance, distance.isFinite {
+          Label(
+            Measurement(value: distance, unit: UnitLength.meters)
+              .formatted(.measurement(width: .abbreviated, usage: .road)),
+            systemImage: "location.fill"
+          )
+          .labelStyle(.titleAndIcon)
+        }
+      }
     }
 
   }
@@ -203,11 +241,13 @@ struct StopListItem: View {
 struct ContentViewPreview: View {
   @StateObject private var vgnStore = VGNStore()
   @StateObject private var favoritesStore = FavoritesAppStore()
+  @StateObject private var locationStore = LocationStore()
 
   var body: some View {
     ContentView()
       .environmentObject(vgnStore)
       .environmentObject(favoritesStore)
+      .environmentObject(locationStore)
   }
 }
 

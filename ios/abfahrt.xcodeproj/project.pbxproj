@@ -80,6 +80,7 @@
 				DepartureWithTimes.swift,
 				error.swift,
 				FavoritesBaseStore.swift,
+				LocationProvider.swift,
 				vgn.swift,
 				ViewHelpers.swift,
 			);
